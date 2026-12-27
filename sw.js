@@ -13,7 +13,10 @@ const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./escena.webp",
+  "./caballo.webp",
+  "./puerta.webp"
 ];
 const PROD_ASSETS = [
   "icon-192.png",
