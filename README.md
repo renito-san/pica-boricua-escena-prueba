@@ -1,8 +1,14 @@
-# Pica Boricua — PROTOTIPO DE ESCENA (copia de prueba)
+# Pica Boricua — PROTOTIPO DE ESCENA v2 (copia de prueba)
 
-La nueva piel del juego: la **escena ilustrada aprobada por René**
-(maqueta v3, landscape) convertida en mesa jugable, sobre el motor
-intacto de la v16. **No es el sitio de producción** — ese sigue siendo
+La escena ilustrada aprobada por René (composición de la maqueta v3)
+convertida en mesa jugable, **reescrita desde cero** como aplicación
+nacida para la escena — sin empalmes sobre la v16. La diferencia grande
+contra la v1 de este mismo repo: **la carrera corre DENTRO de la
+escena** — los 24 caballitos se animan sobre el anillo pintado de la
+caseta, con la física y el juez del motor actual; ya no hay «vista de
+la definición» enmarcada que saque al jugador de la caseta.
+
+**No es el sitio de producción** — ese sigue siendo
 https://picaboricua.com/ (v16, sin tocar).
 
 Repo de prueba: `renito-san/pica-boricua-escena-prueba`
@@ -10,60 +16,95 @@ URL: https://renito-san.github.io/pica-boricua-escena-prueba/
 
 ## Qué es esta copia
 
-- La pantalla principal es la escena: la ilustración de base
-  (`escena.webp`, desde `base-v3.png`) con el **tablero tocable sobre
-  el fieltro**, alineado por homografía al quad medido de la maqueta
-  (395,748) (1525,748) (1655,922) (265,922) en espacio 1920×1080.
+- **Base NUEVA generada** desde las dos ilustraciones originales de
+  René, con la misma composición aprobada de la maqueta v3 y **la
+  pista del anillo VACÍA** (sin caballitos pintados): los pone la
+  animación. Medidas de la pista pintada sobre la base (lienzo
+  1920×1080): centro (1047, 447); carril exterior rx 222, ry 53.
+- **El anillo animado:** los 24 caballitos (sprite plano en la paleta
+  de la escena, con su placa numerada del color de su carril) corren
+  en carriles elípticos medidos sobre la pista pintada — escala y
+  orden de dibujo por lado (lejos = más pequeños y detrás; cerca =
+  más grandes y por delante), volteo por tangente, y una copia de la
+  base con `clip-path` hace que el piquero oculte el tramo izquierdo
+  de la pista, como en la caseta real. La **marca blanca** de la meta
+  está en el arco 0. La definición hace **zoom ×2.02 dentro de la
+  escena** sobre el centro de la pista: quién se pasa de la línea se
+  ve pasarse, y el ganador queda junto a la marca.
 - **Geometría oficial del tablero (planta de René, 2026-12-27):**
-  4 filas de 6 a lo largo — desde el jugador: **19-24 · 13-18 · 7-12 ·
-  1-6**. La **línea** es la fila de 6; la **cuarta** es la columna de
-  4 que cruza ({1,7,13,19} es la del 19); **bajando** conserva el
-  bloque 2×2 del juego (la otra jugada de 4, mismo pago 5× y tope $20:
-  en esta geometría la columna ya es la cuarta oficial).
-  Los carriles de la pista (ROWS del motor) NO cambian.
-- El **globo del piquero** vive junto a él en la escena y guía el
-  flujo: saludo → jugada → monto → «¡Nadie más!» → relato de la
-  carrera → resultado (las líneas salen del propio `say()` del motor).
-- Al correr, la pista del motor aparece sobre la escena como
-  **«vista de la definición»** (con su photo finish y su medallón);
-  al liquidar, la vista vuelve sola a la mesa.
-- La **franja inferior** (la antigua tarjeta de apuestas, vestida de
-  madera) lleva saldo, tipos de apuesta, fichas de monto y ¡A CORRER!,
-  sin tapar ni una casilla.
+  4 filas de 6 a lo largo del fieltro — desde el jugador:
+  **19-24 · 13-18 · 7-12 · 1-6** — alineadas al fieltro por
+  homografía (quad TL(430,736) TR(1490,736) BR(1780,908) BL(140,908)).
+  La **línea** es la fila de 6; la **cuarta** es la columna de 4 que
+  cruza ({1,7,13,19} es la del 19); **bajando** es el bloque 2×2
+  (decisión aprobada en la v1: mismo pago 5× y tope $20). Los
+  carriles de la pista (ROWS del motor) NO cambian.
+- El **globo del piquero** vive junto a él y guía el flujo: saludo →
+  jugada → monto → «¡Nadie más!» → relato de la carrera → resultado.
+  Al apostar, el marcador (billete + ficha de dominó) vuela desde las
+  manos del jugador hasta la casilla.
+- La **franja lateral** lleva saldo, tipos de apuesta, fichas de
+  monto, ¡A CORRER!, el panel de resultado (se trae a la vista al
+  liquidar) y el historial, sin tapar ni una casilla.
+- **Presentación:** landscape primero; en portrait, puerta de giro
+  con la **maqueta v3 terminada** y botón «Girar la vista» (rotación
+  CSS de la etapa, el comportamiento aprobado en la v1). La etapa
+  llena el marco en ambos modos, sin franjas muertas.
+
+## Lo que se reutilizó EXACTO (activo congelado, no es empalme)
+
+- El bloque de sonido **PicaSnd** de la v15/v16, byte a byte
+  (sha256 `a644d5f5…f43b725`, asertado en cada build por
+  `build.py`, que lo extrae en vivo del build congelado de la v16).
+- La **lógica del motor**: física/inercia, juez (gana el poste más
+  cerca de la marca sin pasarse), tabla de pagos (número 20×, línea
+  4×, cuarta 5×, bajando 5×), sorteo y puntos de caseta — extraídos
+  verbatim por el build. El juez mide sobre los caminos de carril de
+  la v16 (círculos de centro (200,150), radio LANE_R), reconstruidos
+  idénticos en un SVG oculto.
+- Las claves `localStorage` **`picaspr_*`** intactas.
+
+## Verificación (sobre el archivo construido)
+
+- **Juez:** la prueba heredada `tests/verificar-juez.mjs` contra la
+  v16: **1,000 carreras, 0 discrepancias** con el juicio
+  independiente; liquidaciones 0 errores; equivalencia con la v16:
+  1,000 carreras, 0 diferencias.
+- **Mapeo de apuestas:** 10/10 casos (número, línea, cuarta y los
+  tres casos de bajando, incluidos los bordes).
+- **Carreras reales headless** en landscape 932×430 y en vista girada
+  390×844: selección al tacto, definición con zoom dentro de la
+  escena, liquidación con ganador válido y **saldo exacto**
+  ($50 → $48 apostando $2 al número y perdiendo, en ambos modos).
+- **Neutralización:** grep sobre el index servido = **0**
+  (sin Supabase, sin GoatCounter, sin envío de puntos; el torneo queda
+  desactivado con su nota en la franja).
 
 ## Neutralizaciones (copia de prueba)
 
-1. **Torneo en línea desactivado:** sin servidor — los tres caminos de
-   red del módulo (envío de puntos, tabla, campeones) están stubbeados
-   en el propio código; ningún dato sale del teléfono. La Copa local
-   sigue contando. En el código servido no queda ni el nombre del
-   servicio (grep: 0).
-2. **Sin analítica:** el script de conteo y todas sus llamadas están
-   fuera (grep: 0). Tampoco se escribe la clave de medición de
-   instalaciones; las demás claves `picaspr_*` quedan intactas.
-3. **Sonido intacto:** el bloque cerrado PicaSnd es byte a byte el de
-   la v15/v16 (sha256 `a644d5f5…f43b725`, verificado tras la
-   transformación) y los WAV son los mismos archivos.
+1. **Torneo en línea desactivado:** la app no contiene cliente de red
+   alguno; ningún dato sale del teléfono. Los puntos de caseta se
+   guardan localmente, como en la copia local.
+2. **Sin analítica:** ningún script de conteo ni llamadas (grep: 0).
+3. **Sonido intacto:** PicaSnd byte a byte y los WAV son los mismos
+   archivos de producción.
 4. **Publicación:** el repo solo admite archivos de texto por el
-   conector, así que la copia publicada difiere de esta carpeta en:
-   la imagen de la escena viaja incrustada (data URI) en el
-   `index.html` publicado; los iconos y el logo se cargan desde
-   https://picaboricua.com/ (archivos idénticos); el service worker
-   publicado sirve los sonidos desde producción y los cachea.
-   En la **primera** apertura los sonidos pueden no sonar (el motor
-   pide los WAV antes de que el service worker tome control); desde
-   la segunda apertura suenan siempre. Esta carpeta local sí trae
-   los archivos reales y suena desde el primer momento.
+   conector, así que la copia publicada difiere de la carpeta local
+   en: la escena, el sprite y la imagen de la puerta viajan
+   incrustados (data URI) en el `index.html` publicado; los iconos y
+   el logo se cargan desde https://picaboricua.com/ (archivos
+   idénticos); el service worker publicado (caché
+   `pica-escena-prototipo-v4`) sirve los sonidos desde producción y
+   los cachea. En la **primera** apertura los sonidos pueden no
+   sonar (el motor pide los WAV antes de que el service worker tome
+   control); desde la segunda apertura suenan siempre. La carpeta
+   local sí trae los archivos reales y suena desde el primer momento.
 
 ## Cómo se construyó
 
-`transform.py` aplica sobre una copia de la v16 las sustituciones
-verificadas una a una (título, URL del juego, neutralizaciones,
-`selectionFor` con la geometría oficial, el «¡Nadie más!», los textos
-de ayuda y la sección de la escena), y `proto-append.html` trae el CSS
-y el script de montaje de la escena que van al final del `index.html`.
-El motor (carrera, juez, pagos, puntos) no se reescribió: la prueba
-heredada `tests/verificar-juez.mjs` pasa sobre este archivo con
-equivalencia total contra la v15 (1,000 carreras, 0 diferencias).
+`build.py` ensambla `index.html` desde piezas nuevas de esta carpeta
+(`work/src-index.html`, `work/src-app.js`) + las piezas verbatim del
+motor y PicaSnd extraídas en vivo de la v16. `build-publish.py`
+genera esta carpeta `publish/` con reemplazos contados y verificados.
 
 Este repo se puede borrar cuando René juzgue el prototipo.

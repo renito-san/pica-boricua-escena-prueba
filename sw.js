@@ -1,10 +1,11 @@
-// Pica Boricua — PROTOTIPO DE ESCENA · service worker de la copia de prueba.
+// Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
+// La caché v4 fuerza el refresco: sustituye a la v1 en la misma URL.
 // El repo de prueba publica solo archivos de texto por el conector, así
 // que los binarios (iconos, logo y los WAV del motor PicaSnd) se sirven
 // desde https://picaboricua.com/ — archivos idénticos, con CORS abierto —
 // y se cachean bajo las URLs locales para que el juego suene y se vea
 // completo también sin conexión. La caché es propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v3";
+const CACHE_NAME = "pica-escena-prototipo-v4";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
