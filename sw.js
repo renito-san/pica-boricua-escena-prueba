@@ -1,12 +1,14 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v5 fuerza el refresco: franja compacta, globo resumido y
-// contador de carreras pintado al liquidar.
-// El repo de prueba publica solo archivos de texto por el conector, así
-// que los binarios (iconos, logo y los WAV del motor PicaSnd) se sirven
-// desde https://picaboricua.com/ — archivos idénticos, con CORS abierto —
-// y se cachean bajo las URLs locales para que el juego suene y se vea
-// completo también sin conexión. La caché es propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v5";
+// La caché v6 fuerza el refresco: corrección de orientación (manda la
+// rotación del teléfono) y página aligerada — la escena, el caballito y
+// la imagen de la puerta ahora son archivos .webp separados del repo,
+// cacheados por su lado, y el HTML ya no los incrusta en data URI.
+// Los binarios que el repo no trae (iconos, logo y los WAV del motor
+// PicaSnd) se sirven desde https://picaboricua.com/ — archivos
+// idénticos, con CORS abierto — y se cachean bajo las URLs locales
+// para que el juego suene completo también sin conexión. La caché es
+// propia de este origen.
+const CACHE_NAME = "pica-escena-prototipo-v6";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

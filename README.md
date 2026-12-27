@@ -46,10 +46,18 @@ URL: https://renito-san.github.io/pica-boricua-escena-prueba/
 - La **franja lateral** lleva saldo, tipos de apuesta, fichas de
   monto, ¡A CORRER!, el panel de resultado (se trae a la vista al
   liquidar) y el historial, sin tapar ni una casilla.
-- **Presentación:** landscape primero; en portrait, puerta de giro
-  con la **maqueta v3 terminada** y botón «Girar la vista» (rotación
-  CSS de la etapa, el comportamiento aprobado en la v1). La etapa
-  llena el marco en ambos modos, sin franjas muertas.
+- **Presentación:** landscape primero. **Manda la rotación del
+  teléfono; la página nunca pelea con ella.** En portrait, la puerta
+  de giro (con la **maqueta v3 terminada** y un teléfono animado que
+  se gira solo) pide girar el teléfono: en cuanto el viewport pasa a
+  landscape, la puerta desaparece y el juego corre en el landscape
+  NATIVO. El botón «Girar la vista» queda solo como respaldo para
+  navegadores que no rotan (webviews con la app en vertical): es
+  consciente de la orientación (`screen.orientation.angle` escoge la
+  dirección de la rotación CSS) y su CSS vive solo dentro del media
+  query portrait — al llegar el landscape real se desmonta limpio,
+  sin doble rotación en ningún punto. La etapa llena el marco en
+  ambos modos, sin franjas muertas.
 
 ## Lo que se reutilizó EXACTO (activo congelado, no es empalme)
 
@@ -88,17 +96,20 @@ URL: https://renito-san.github.io/pica-boricua-escena-prueba/
 2. **Sin analítica:** ningún script de conteo ni llamadas (grep: 0).
 3. **Sonido intacto:** PicaSnd byte a byte y los WAV son los mismos
    archivos de producción.
-4. **Publicación:** el repo solo admite archivos de texto por el
-   conector, así que la copia publicada difiere de la carpeta local
-   en: la escena, el sprite y la imagen de la puerta viajan
-   incrustados (data URI) en el `index.html` publicado; los iconos y
-   el logo se cargan desde https://picaboricua.com/ (archivos
-   idénticos); el service worker publicado (caché
-   `pica-escena-prototipo-v4`) sirve los sonidos desde producción y
-   los cachea. En la **primera** apertura los sonidos pueden no
-   sonar (el motor pide los WAV antes de que el service worker tome
-   control); desde la segunda apertura suenan siempre. La carpeta
-   local sí trae los archivos reales y suena desde el primer momento.
+4. **Publicación:** la escena, el sprite y la imagen de la puerta
+   son **archivos `.webp` separados** del repo (`escena.webp`,
+   `caballo.webp`, `puerta.webp` — esta última reducida a 1120 px de
+   ancho, lo que la puerta muestra a ≤560 px CSS) y el service
+   worker (caché `pica-escena-prototipo-v6`) los cachea por su lado.
+   El `index.html` pesa **67,495 bytes** (la versión data-URI pesaba
+   1,965,356: el HTML gigante llegó a tumbar la carga en WebKit).
+   Los iconos y el logo se cargan desde https://picaboricua.com/
+   (archivos idénticos) y el service worker sirve los sonidos desde
+   producción y los cachea. En la **primera** apertura los sonidos
+   pueden no sonar (el motor pide los WAV antes de que el service
+   worker tome control); desde la segunda apertura suenan siempre.
+   La carpeta local trae los archivos reales y suena desde el
+   primer momento.
 
 ## Cómo se construyó
 
