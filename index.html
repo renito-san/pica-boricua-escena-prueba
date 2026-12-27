@@ -4923,6 +4923,78 @@ window.PicaSnd = {
         background: rgba(20,12,4,.85); color: #ffd23f; border: 1px solid rgba(255,210,63,.6);
         border-radius: 999px; font-weight: 800; font-size: .78rem; padding: 6px 12px; cursor: pointer;
       }
+      /* ═══ LANDSCAPE PRIMERO (orden de René: «Lo quiero en landscape») ═══
+         La escena es 1920×1080 y el juego se vive en horizontal: la
+         etapa (escena + franja) llena el viewport de lado a lado, con
+         la franja como columna derecha siempre alcanzable. En vertical
+         no hay orientation.lock en iOS: la puerta es la pantalla de
+         giro a pantalla completa, y el juego no se opera hasta girar.
+         Al girar, la media query suelta la puerta y el juego aparece
+         completo, sin recargar. */
+      #rotateGate { display: none; }
+      @media (orientation: portrait) {
+        body { overflow: hidden; }
+        #rotateGate {
+          display: flex; position: fixed; inset: 0; z-index: 400;
+          flex-direction: column; align-items: center; justify-content: center;
+          gap: 13px; padding: 28px 24px; text-align: center;
+          background: radial-gradient(120% 90% at 50% 0%, #14532d 0%, #0a2c1a 58%, #062315 100%);
+          color: #f7ebc0; touch-action: none; overscroll-behavior: none;
+        }
+        #rotateGate .gate-scene {
+          width: min(76vw, 340px); aspect-ratio: 16 / 9; object-fit: cover;
+          border-radius: 14px; border: 3px solid #5a3a1e;
+          box-shadow: 0 14px 30px rgba(0,0,0,.5);
+        }
+        #rotateGate .gate-ico { width: 52px; height: 52px; color: #ffd23f; margin-top: 4px; }
+        #rotateGate .gate-big {
+          font-weight: 900; font-size: clamp(1.45rem, 6.4vw, 1.9rem); line-height: 1.15;
+        }
+        #rotateGate .gate-sub { font-size: .98rem; font-weight: 700; color: #ffe9b0; max-width: 300px; }
+        #rotateGate .gate-btn {
+          margin-top: 8px; background: #ffd23f; color: #3a2410; border: 2px solid #a86e00;
+          border-radius: 999px; font-weight: 900; font-size: 1rem; padding: 12px 22px; cursor: pointer;
+          box-shadow: 0 8px 20px rgba(0,0,0,.4);
+        }
+      }
+      @media (orientation: landscape) {
+        .wrap { max-width: none; padding: 0; }
+        .game {
+          position: relative; display: flex; flex-direction: row;
+          height: 100vh; height: 100dvh; overflow: hidden; background: #0a2c1a;
+        }
+        /* Sin la pastilla de saldo (vive en la franja), la barra superior
+           queda como botones flotantes sobre la esquina de la escena. */
+        .game .topbar {
+          position: absolute; top: 6px; left: 8px; z-index: 60;
+          margin: 0; padding: 0; background: none; border: none; box-shadow: none;
+        }
+        .game .caseta-panel, .game .caseta-banner, .game .goal-line { display: none !important; }
+        .game .confirm {
+          position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+          z-index: 120; width: min(92vw, 430px);
+        }
+        .scene-card {
+          flex: 1 1 auto; min-width: 0; margin: 0;
+          display: flex; align-items: center; justify-content: center;
+        }
+        .scene-stage {
+          width: min(100%, 177.78vh); width: min(100%, 177.78dvh);
+          height: auto; aspect-ratio: 16 / 9; max-height: 100%;
+          border-radius: 0; box-shadow: none;
+        }
+        /* La franja: columna derecha de altura completa, con scroll
+           propio y el botón de correr siempre pegado abajo. */
+        .bet-card.scene-strip {
+          flex: 0 0 clamp(248px, 31vw, 320px);
+          height: 100vh; height: 100dvh; max-height: 100dvh;
+          overflow-y: auto; overscroll-behavior: contain;
+          border-radius: 0; border-top: none; border-left: 3px solid #33200d;
+          padding: 10px 12px 12px;
+        }
+        .scene-strip .btn-correr { position: sticky; bottom: 0; }
+        .scene-strip .saldo-pill { margin-bottom: 8px; }
+      }
     </style>
     <script id="protoScript">
       /* ═══════════ PROTOTIPO DE ESCENA · montaje ═══════════
@@ -5081,6 +5153,47 @@ window.PicaSnd = {
             }
           }
         }, 300);
+
+        /* --- Pantalla de giro: en portrait cubre todo y el juego no se
+           opera; al girar a horizontal, la media query la esconde y el
+           juego aparece completo sin recargar. El botón intenta, donde
+           el navegador lo permita (Android), fullscreen + bloqueo en
+           horizontal tras el toque; en iOS esas APIs no existen para
+           esto y el intento se descarta en silencio — la puerta sigue
+           siendo girar el teléfono. --- */
+        var gate = document.createElement("div");
+        gate.id = "rotateGate";
+        gate.setAttribute("role", "dialog");
+        gate.setAttribute("aria-label", "Gira tu teléfono para jugar");
+        gate.innerHTML =
+          '<img class="gate-scene" alt="" />' +
+          '<svg class="gate-ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="17" y="6" width="14" height="26" rx="3" transform="rotate(24 24 19)" />' +
+          '<path d="M8 38a17 17 0 0 0 30 4" /><path d="M40 34v8h-8" /></svg>' +
+          '<div class="gate-big">Gira tu teléfono<br />para jugar</div>' +
+          '<div class="gate-sub">La caseta de la pica se juega en horizontal.</div>' +
+          '<button type="button" class="gate-btn" id="gateFsBtn">Jugar a pantalla completa</button>';
+        var bgImg = document.querySelector(".scene-bg");
+        var gateImg = gate.querySelector(".gate-scene");
+        if (bgImg && gateImg) gateImg.src = bgImg.src;
+        document.body.appendChild(gate);
+        document.getElementById("gateFsBtn").addEventListener("click", function () {
+          try {
+            var el = document.documentElement;
+            var p = null;
+            if (el.requestFullscreen) p = el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+            var lock = function () {
+              try {
+                if (screen.orientation && screen.orientation.lock) {
+                  var r = screen.orientation.lock("landscape");
+                  if (r && r.catch) r.catch(function () {});
+                }
+              } catch (e) { /* sin lock en este navegador */ }
+            };
+            if (p && p.then) p.then(lock).catch(lock); else lock();
+          } catch (e) { /* iOS: ni fullscreen ni lock — se gira el teléfono */ }
+        });
       })();
     </script>
   </body>
