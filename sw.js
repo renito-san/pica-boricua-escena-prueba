@@ -1,14 +1,16 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v6 fuerza el refresco: corrección de orientación (manda la
-// rotación del teléfono) y página aligerada — la escena, el caballito y
-// la imagen de la puerta ahora son archivos .webp separados del repo,
-// cacheados por su lado, y el HTML ya no los incrusta en data URI.
+// La caché v7 fuerza el refresco tras la corrección de orientación v6:
+// las NAVEGACIONES pasan a network-first (la página siempre se pide a
+// la red primero; la caché solo responde sin conexión), para que
+// ninguna copia vieja del index se sirva habiendo red. Los assets
+// siguen cache-first. La escena, el caballito y la imagen de la puerta
+// son archivos .webp separados del repo, cacheados por su lado.
 // Los binarios que el repo no trae (iconos, logo y los WAV del motor
 // PicaSnd) se sirven desde https://picaboricua.com/ — archivos
 // idénticos, con CORS abierto — y se cachean bajo las URLs locales
 // para que el juego suene completo también sin conexión. La caché es
 // propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v6";
+const CACHE_NAME = "pica-escena-prototipo-v7";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
@@ -60,6 +62,23 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  // Navegaciones: NETWORK-FIRST. La página se pide siempre a la red
+  // primero y la respuesta fresca refresca la caché; la copia cacheada
+  // solo se sirve cuando no hay conexión. Ninguna copia vieja del
+  // index puede servirse habiendo red.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (response && response.status === 200 && new URL(request.url).origin === self.location.origin) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request, { ignoreSearch: true })
+        .then((cached) => cached || caches.match("./index.html")))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
