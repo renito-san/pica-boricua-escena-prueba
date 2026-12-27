@@ -4,7 +4,7 @@
 // desde https://picaboricua.com/ — archivos idénticos, con CORS abierto —
 // y se cachean bajo las URLs locales para que el juego suene y se vea
 // completo también sin conexión. La caché es propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v2";
+const CACHE_NAME = "pica-escena-prototipo-v3";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
