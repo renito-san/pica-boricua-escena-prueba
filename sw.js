@@ -26,7 +26,14 @@
 // viewport medido en JS (visualViewport/innerWidth), con las
 // cajas fijadas en px y re-ajuste en resize/orientationchange/
 // visualViewport.resize/pageshow/load más pases diferidos.
-const CACHE_NAME = "pica-escena-prototipo-v13";
+// La v14 fuerza el refresco tras la CORRECCIÓN DEL RIEL: la
+// elipse de la pista se reconstruyó desde la medición de la
+// pintura base (centro 970,498 · borde exterior 232×65.4 ·
+// carriles en los centros de las bandas verdes pintadas) — la
+// heredada venía de otra base y los caballos corrían fuera de
+// su riel. El juez y los resultados no cambian; cambia dónde
+// se dibuja la carrera.
+const CACHE_NAME = "pica-escena-prototipo-v14";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

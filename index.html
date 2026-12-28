@@ -55,7 +55,7 @@
     position:absolute; left:0; top:0; width:1920px; height:1080px; display:block;
     background-image:url("escena.webp"); background-size:1920px 1080px; background-repeat:no-repeat;
   }
-  .zoomwrap{ position:absolute; left:0; top:0; width:1920px; height:1080px; transition:transform 1.35s ease-in-out; transform-origin:1047px 447px; }
+  .zoomwrap{ position:absolute; left:0; top:0; width:1920px; height:1080px; transition:transform 1.35s ease-in-out; transform-origin:970px 498px; }
   .zoomwrap.zoomed{ transform:scale(2.02); }
   .stage .occ{ clip-path:polygon(42.7% 35.2%, 45.9% 35.2%, 44.9% 40.2%, 44.3% 45.4%, 45.3% 50.0%, 46.1% 52.3%, 42.7% 52.3%); pointer-events:none; }
   #ringSvg,#boardSvg{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
@@ -805,9 +805,18 @@ function judgeFinals(finals) {
   // Cuadrilátero del fieltro medido sobre la base nueva:
   // lejos-izq, lejos-der, cerca-der, cerca-izq.
   var FELT = { tl: [430, 736], tr: [1490, 736], br: [1780, 908], bl: [140, 908] };
-  // Elipse de la pista pintada: centro y radios del carril de afuera.
-  var TCX = 1047, TCY = 447, TRX = 222, TRY_ = 53;
-  var TKX = TRX / 120, TKY = TRY_ / 120;      // unidades del motor → px de escena
+  // Geometría de la pista MEDIDA sobre la pintura base (v14;
+  // evidencia en work/medicion-riel/): la elipse heredada
+  // (1047,447 · 222×53) venía de otra base y los caballos corrían
+  // fuera del riel. Ajuste del borde del disco sobre
+  // escena-fuente.png, verificado sobre escena.webp: centro
+  // (970,498), borde exterior ρ=232 (232×65.4, razón de ejes
+  // 0.2819), borde interior — el rim de la isla — ρ=63, y surcos
+  // pintados en ρ≈101/135/164/188/210. Los 4 carriles son los
+  // CENTROS de las bandas verdes entre esos surcos.
+  var TCX = 970, TCY = 498, TRX = 232, TRY_ = 65.4;
+  var TK = TRY_ / TRX;                          // razón de ejes medida
+  var LANE_RHO = [199, 150, 118, 82];           // ρ por carril del motor (0 = el de afuera)
   // Tablero oficial (planta de René), de LEJOS a CERCA como se pinta:
   var BOARD_ROWS = [
     [1, 2, 3, 4, 5, 6],
@@ -1211,7 +1220,7 @@ function judgeFinals(finals) {
   function buildHorses() {
     // marca blanca de la meta: la línea radial del motor (arco 0, arriba)
     var rs = $("ringSvg");
-    var yTop = TCY - 128 * TKY, yBot = TCY - 42 * TKY;
+    var yTop = TCY - 222 * TK, yBot = TCY - 50 * TK;   // cruza el anillo medido (ρ 50→222) en el arco 0, como siempre
     rs.innerHTML =
       '<line x1="' + TCX + '" y1="' + yTop.toFixed(1) + '" x2="' + TCX + '" y2="' + yBot.toFixed(1) +
       '" stroke="#2a1503" stroke-width="11" stroke-linecap="round" opacity="0.55"/>' +
@@ -1222,18 +1231,19 @@ function judgeFinals(finals) {
   }
   function horseGeom(n) {
     var lane = laneOf(n), r = LANE_R[lane];
+    var lrx = LANE_RHO[lane], lry = lrx * TK;       // la elipse MEDIDA de este carril
     var frac = ((horsePos[n] % 1) + 1) % 1;
     var a = -Math.PI / 2 + frac * Math.PI * 2;
-    var x = TCX + r * Math.cos(a) * TKX;
-    var y = TCY + r * Math.sin(a) * TKY;
+    var x = TCX + lrx * Math.cos(a);
+    var y = TCY + lry * Math.sin(a);
     var a2 = a + 0.02;
-    var dx = (TCX + r * Math.cos(a2) * TKX) - x;
+    var dx = (TCX + lrx * Math.cos(a2)) - x;
     var t = (Math.sin(a) + 1) / 2;                    // 0 lejos · 1 cerca
     var w = SPRITE_W * (0.60 + 0.42 * t) * (0.80 + 0.20 * (r / 120));
     var dirx = (x - TCX) / TRX, diry = (y - TCY) / TRY_;
     var dl = Math.sqrt(dirx * dirx + diry * diry) || 1;
     var bs = Math.max(26, 40 * (0.62 + 0.38 * t));
-    return { x: x, y: y, a: a, r: r, w: w, h: w * SPR_RATIO, flip: dx < 0 ? -1 : 1,
+    return { x: x, y: y, a: a, r: r, lrx: lrx, lry: lry, w: w, h: w * SPR_RATIO, flip: dx < 0 ? -1 : 1,
              bs: bs, bx: x + (dirx / dl) * bs * 0.95, by: y + (diry / dl) * bs * 0.55 };
   }
   function drawHorse(ctx, n, g) {
@@ -1252,7 +1262,7 @@ function judgeFinals(finals) {
         sy = 1 - 0.08 * s1; sx = 1 + 0.06 * s1;
       }
     }
-    var tx = -g.r * Math.sin(g.a) * TKX, ty = g.r * Math.cos(g.a) * TKY;
+    var tx = -g.lrx * Math.sin(g.a), ty = g.lry * Math.cos(g.a);
     var tl = Math.sqrt(tx * tx + ty * ty) || 1;
     var px = g.x + off * tx / tl, py = g.y + off * ty / tl;
     if (!sprReady) return;
@@ -1277,7 +1287,7 @@ function judgeFinals(finals) {
     var geoms = geomPool, order = orderPool;
     for (var n = 1; n <= 24; n++) {
       var src = horseGeom(n), dst = geoms[n];
-      dst.x = src.x; dst.y = src.y; dst.a = src.a; dst.r = src.r; dst.w = src.w; dst.h = src.h;
+      dst.x = src.x; dst.y = src.y; dst.a = src.a; dst.r = src.r; dst.lrx = src.lrx; dst.lry = src.lry; dst.w = src.w; dst.h = src.h;
       dst.flip = src.flip; dst.bs = src.bs; dst.bx = src.bx; dst.by = src.by;
     }
     order.sort(function (a, b) { return geoms[a].y - geoms[b].y; });
@@ -1286,7 +1296,7 @@ function judgeFinals(finals) {
     if (winnerNum) {
       var wg = geoms[winnerNum];
       ctx.save();
-      ctx.translate(wg.x, wg.y); ctx.scale(1, 64 / 120);
+      ctx.translate(wg.x, wg.y); ctx.scale(1, TK);   // el anillo del ganador se acuesta en el plano medido de la pista
       ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2);
       ctx.lineWidth = 13; ctx.strokeStyle = "rgba(255,210,63,.35)"; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2);
