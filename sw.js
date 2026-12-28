@@ -60,7 +60,17 @@
 // y 424–458). El polígono nuevo traza su silueta COMPLETA
 // sobre la pintura en juego (escena.webp): cabeza, cara,
 // cuello, torso, brazo y manigueta.
-const CACHE_NAME = "pica-escena-prototipo-v17";
+// La v18 fuerza el refresco tras la PRESENTACIÓN FIJA de
+// René (2026-12-28, jugando la v17): «Quiero permanecer en la
+// pantalla grande todo el tiempo — no se ponga pequeña cuando
+// viro el teléfono.» La presentación queda fija: una sola —
+// la vista girada grande (+90°) — con la escala calculada UNA
+// vez desde la pantalla física completa (screen por max/min),
+// nunca del viewport; nada se recalcula al girar (fuera la
+// vista nativa de lado, el rot-neg y todo listener de
+// re-ajuste: virar ya no encoge ni recompone nada).
+
+const CACHE_NAME = "pica-escena-prototipo-v18";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
