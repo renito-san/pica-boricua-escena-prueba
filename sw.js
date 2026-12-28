@@ -43,7 +43,14 @@
 // numerada va SOBRE el caballo (su centro caía en ρ≈250–277,
 // fuera del disco de 232) y la oclusión del piquero se trazó
 // desde su intrusión medida en la pintura (x≈732–895).
-const CACHE_NAME = "pica-escena-prototipo-v15";
+// La v16 fuerza el refresco tras el INTERCAMBIO DE NOMBRES
+// de René (2026-12-28, con su «Sí» expreso): la COLUMNA de
+// 4 que cruza el tablero es «BAJANDO» y el BLOQUE 2×2 es
+// «A LA CUARTA» — el juego los traía al revés desde su
+// origen. Los conjuntos, el ancla y el dinero no cambian;
+// solo los nombres, en los letreros, el globo, la tiza, el
+// cuaderno y la ayuda.
+const CACHE_NAME = "pica-escena-prototipo-v16";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

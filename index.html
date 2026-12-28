@@ -445,8 +445,8 @@
           <div class="signs-row" role="tablist" aria-label="Tipo de jugada">
             <button class="sign active" type="button" data-type="numero" role="tab" aria-selected="true"><span class="tl">AL NÚMERO</span><span class="tm">paga 20× · máx $2</span></button>
             <button class="sign" type="button" data-type="linea" role="tab" aria-selected="false"><span class="tl">A LA LÍNEA</span><span class="tm">paga 4× · máx $30</span></button>
-            <button class="sign" type="button" data-type="cuarta" role="tab" aria-selected="false"><span class="tl">A LA CUARTA</span><span class="tm">paga 5× · máx $20</span></button>
             <button class="sign" type="button" data-type="bajando" role="tab" aria-selected="false"><span class="tl">BAJANDO</span><span class="tm">paga 5× · máx $20</span></button>
+            <button class="sign" type="button" data-type="cuarta" role="tab" aria-selected="false"><span class="tl">A LA CUARTA</span><span class="tm">paga 5× · máx $20</span></button>
             <button class="placa" id="btnCorrer" type="button">¡A CORRER!</button>
           </div>
           <div class="chalk-strip">
@@ -486,8 +486,8 @@
               <ul>
                 <li><strong>Al número</strong> — un solo número. Paga 20×, máximo $2.</li>
                 <li><strong>A la línea</strong> — la fila de 6 a lo largo del tablero. Paga 4×, máximo $30.</li>
-                <li><strong>A la cuarta</strong> — la columna de 4 que cruza el tablero. Paga 5×, máximo $20.</li>
-                <li><strong>Bajando</strong> — el bloque de 4 (2×2) desde la casilla que tocas. Paga 5×, máximo $20.</li>
+                <li><strong>Bajando</strong> — la columna de 4 que cruza el tablero. Paga 5×, máximo $20.</li>
+                <li><strong>A la cuarta</strong> — el bloque de 4 (2×2) desde la casilla que tocas. Paga 5×, máximo $20.</li>
                 <li>Gana el caballito cuyo <strong>poste</strong> quede más cerca de la marca blanca <strong>sin pasarse</strong>. El que se pasa, pierde — como en la pica de verdad.</li>
                 <li>Toca la placa ¡A CORRER!, mira la definición dentro de la caseta y cobra si tu jugada pega.</li>
               </ul>
@@ -945,31 +945,45 @@ function judgeFinals(finals) {
      la nombra a ella: la caza de la v15 (matriz 24×4 con toques
      reales) probó que conjunto, resaltado y fichas coincidían
      siempre, pero el anuncio nombraba OTRA celda en 53 de 96
-     casos — la cuarta se nombraba por la casilla de lejos de la
-     columna (tocar el 19 → «a la cuarta del 1») y Bajando por la
-     esquina lejana del bloque (tocar el 21 o el 22 → conjunto
-     {15,16,21,22} anunciado «bajando por el 15») — y por eso René
-     las veía «intercambiadas»: su dedo estaba en una casilla y el
-     juego cantaba otra. La línea se nombra por su rango completo
-     (1–6, 7–12…), que es el nombre del conjunto entero. */
+     casos — la columna (entonces llamada «cuarta») se nombraba
+     por la casilla de lejos (tocar el 19 → «a la cuarta del 1»)
+     y el bloque (entonces «Bajando») por la esquina lejana
+     (tocar el 21 o el 22 → conjunto {15,16,21,22} anunciado
+     «bajando por el 15») — y por eso René las veía
+     «intercambiadas»: su dedo estaba en una casilla y el juego
+     cantaba otra. La línea se nombra por su rango completo
+     (1–6, 7–12…), que es el nombre del conjunto entero.
+     LOS NOMBRES (corrección v16 — definición de René,
+     2026-12-28, con su «Sí» expreso): la COLUMNA de 4 que
+     cruza el tablero es «BAJANDO» y el BLOQUE 2×2 es «A LA
+     CUARTA». El juego los traía al revés desde su origen, y
+     por eso, aun con el ancla ya corregida en la v15, René
+     seguía viéndolas intercambiadas: cada nombre estaba
+     puesto en el patrón equivocado. Los CONJUNTOS no cambian
+     ni en un número; lo que se intercambió es qué nombre
+     lleva cada uno — y qué clave lo sirve, para que las
+     etiquetas verbatim de la v16 en TYPES (bajando:
+     «Bajando» · cuarta: «A la cuarta») cuadren con su
+     definición sin tocar la pieza congelada del motor. */
   function selectionFor(r, c) {
     var anchor = BOARD_ROWS[r][c];
     if (state.type === "numero") return { nums: [anchor], desc: "al número " + anchor, anchor: anchor };
     if (state.type === "linea") return { nums: BOARD_ROWS[r].slice(), desc: "a la línea " + BOARD_ROWS[r][0] + "–" + BOARD_ROWS[r][5], anchor: anchor };
-    if (state.type === "cuarta") {
+    if (state.type === "bajando") {
       var col = BOARD_ROWS.map(function (row) { return row[c]; });
-      return { nums: col, desc: "a la cuarta del " + anchor, anchor: anchor };
+      return { nums: col, desc: "bajando por el " + anchor, anchor: anchor };
     }
-    // bajando: bloque 2×2 que baja desde la casilla hacia el jugador.
-    // Vertical: nace en la fila tocada y baja una más (en la fila de
-    // cerca nace una antes). Horizontal: en la mitad izquierda nace en
-    // la columna tocada; en la derecha, una antes — el bloque se apoya
-    // hacia el centro del tablero (ej.: el 17 → {16,17,22,23}; el 19,
-    // en la esquina, → {13,14,19,20}). El CONJUNTO no cambia (es la
-    // regla de apoyo aprobada); lo que se nombra es la celda tocada.
+    // a la cuarta: bloque 2×2 que se apoya desde la casilla hacia
+    // el jugador. Vertical: nace en la fila tocada y baja una más
+    // (en la fila de cerca nace una antes). Horizontal: en la mitad
+    // izquierda nace en la columna tocada; en la derecha, una antes
+    // — el bloque se apoya hacia el centro del tablero (ej.: el 17
+    // → {16,17,22,23}; el 19, en la esquina, → {13,14,19,20}). El
+    // CONJUNTO no cambia (es la regla de apoyo aprobada); lo que
+    // se nombra es la celda tocada.
     var r2 = (r === 3) ? 2 : r, c2 = (c > 2) ? c - 1 : c;
     var nums = [BOARD_ROWS[r2][c2], BOARD_ROWS[r2][c2 + 1], BOARD_ROWS[r2 + 1][c2], BOARD_ROWS[r2 + 1][c2 + 1]];
-    return { nums: nums, desc: "bajando por el " + anchor, anchor: anchor };
+    return { nums: nums, desc: "a la cuarta del " + anchor, anchor: anchor };
   }
   function onCellTap(r, c) {
     if (state.racing || starting) return;
@@ -1809,7 +1823,7 @@ function judgeFinals(finals) {
       // GUARDADA — la celda que el jugador tocó, que es la única
       // fuente (v15). Antes se re-anclaba en selection[0] (el primer
       // número del conjunto anterior, p. ej. la esquina lejana del
-      // bloque Bajando): al cambiar de pestaña la jugada «saltaba» a
+      // bloque): al cambiar de pestaña la jugada «saltaba» a
       // una casilla que el jugador nunca tocó.
       if (state.selection.length && state.anchor) {
         var r = 0, c = 0;
@@ -1819,7 +1833,7 @@ function judgeFinals(finals) {
         // El globo también se re-anuncia con el modo nuevo: sin esto se
         // quedaba con el texto del modo anterior y contaba otra historia
         // que las celdas y la línea de jugada (el «intercambio» que vio
-        // René: pestaña en Bajando y el globo diciendo «cuarta»).
+        // René: pestaña en un tipo y el globo diciendo el otro).
         say("Vas " + sel.desc + "… escoge el monto y dale ¡A CORRER!", state.anchor);
       }
       if (state.amount > TYPES[state.type].max) state.amount = TYPES[state.type].max;
