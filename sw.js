@@ -1,5 +1,9 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v8 fuerza el refresco tras la corrección de cuarta/bajando
+// La caché v9 fuerza el refresco tras la INTEGRACIÓN a la escena:
+// desaparece el panel lateral y todos los controles viven dentro de
+// la caseta (letreros de madera, fichas de dominó, placa de correr,
+// pizarrita del saldo y cuadernito). La v8 había forzado otro
+// refresco tras la corrección de cuarta/bajando
 // (el globo se re-anuncia al cambiar de pestaña y el bloque Bajando se
 // ancla hacia el centro del tablero). La v7 ya había forzado otro
 // refresco tras la corrección de orientación v6:
@@ -13,7 +17,7 @@
 // idénticos, con CORS abierto — y se cachean bajo las URLs locales
 // para que el juego suene completo también sin conexión. La caché es
 // propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v8";
+const CACHE_NAME = "pica-escena-prototipo-v9";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
