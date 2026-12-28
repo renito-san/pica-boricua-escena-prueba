@@ -156,8 +156,23 @@
     content:""; position:absolute; right:52px; bottom:-27px; width:0; height:0;
     border:16px solid transparent; border-top:30px solid #fff8ea; border-bottom:0;
   }
+  /* La pastilla del prototipo (v19): vivía en top:16 — a 16 px de
+     etapa (≈5 px de pantalla) del borde superior de la etapa, que
+     en la vista girada es el borde derecho del teléfono. La v18
+     dimensiona desde la pantalla física, pero el viewport VISIBLE
+     del navegador dentro de la app es unos px más estrecho que la
+     pantalla y ese filo se comía la pastilla: en la grabación de
+     René se leía «PROTOTIPO · ES» y el resto quedaba fuera
+     (verificado fotograma a fotograma a tamaño completo). Ahora
+     cuelga a top:330 — 330 px de etapa (≈103 px de pantalla) de
+     margen real desde esa esquina — en la misma columna de la
+     derecha (right:22), por debajo de la pizarrita del saldo
+     (fondo medido en y=296; quedan 34 px de aire) y de los botones
+     ♪/? (fondo en y=228), sin cubrir el tablero (las celdas llegan
+     a x=1441; la pastilla empieza en x=1580), ni la pizarrita, ni
+     el anillo (x≤1202). Solo se mueve la pastilla: nada más cambia. */
   .proto-tag{
-    position:absolute; right:22px; top:16px; background:rgba(4,30,15,.72); color:var(--oro);
+    position:absolute; right:22px; top:330px; background:rgba(4,30,15,.72); color:var(--oro);
     font-size:23px; font-weight:900; letter-spacing:.08em; padding:10px 19px; border-radius:999px;
     border:2px solid rgba(255,210,63,.55);
   }

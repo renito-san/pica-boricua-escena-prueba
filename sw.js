@@ -69,8 +69,20 @@
 // nunca del viewport; nada se recalcula al girar (fuera la
 // vista nativa de lado, el rot-neg y todo listener de
 // re-ajuste: virar ya no encoge ni recompone nada).
+// La v19 fuerza el refresco tras el ARREGLO DE LA PASTILLA
+// (aprobado por René, 2026-12-28, jugando la v18): la pastilla
+// «PROTOTIPO · ESCENA» vivía a 16 px de etapa del borde que en
+// la vista girada es el borde derecho del teléfono y el
+// viewport visible del navegador dentro de la app — unos px
+// más estrecho que la pantalla física — se la comía («se lee
+// PROTOTIPO · ES y el resto queda fuera», verificado en su
+// grabación fotograma a fotograma). La pastilla baja a
+// top:330 de la etapa, con margen real desde la esquina y sin
+// cubrir tablero, pizarrita ni anillo. Nada más cambia: la
+// presentación fija, el juez, la oclusión, el riel y los
+// nombres quedan byte a byte como estaban.
 
-const CACHE_NAME = "pica-escena-prototipo-v18";
+const CACHE_NAME = "pica-escena-prototipo-v19";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
