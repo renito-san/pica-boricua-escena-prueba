@@ -32,6 +32,12 @@
      La etapa mide 1920×1248: la pintura ocupa los 1080 de arriba y
      el frente del mostrador (madera) se extiende 168 px por debajo
      para darles sitio a los controles sin tapar ni una casilla. */
+  /* height:100dvh es solo la aproximación de primer pintado: el JS
+     fija #game en px desde el viewport MEDIDO (viewportSize) en
+     cada fitStage — en WebViews empotrados las unidades dvh/vw
+     pueden quedar resueltas contra un viewport inicial que ya no
+     es el real (bug v13, etapa a ~2.5×) y ninguna medida puede
+     colgar de ellas. */
   .game{ display:flex; height:100dvh; width:100%; }
   .scene-card{
     flex:1 1 auto; min-width:0; position:relative; overflow:hidden;
@@ -1966,7 +1972,7 @@ function judgeFinals(finals) {
   var compactOn = false;
   var compactHome = null;   // [{el, parent, next}] de cada pieza mudada
   function isSquishedLandscape() {
-    return isLandscapeViewport() && window.innerHeight < 340;
+    return isLandscapeViewport() && viewportSize().h < 340;
   }
   function enterCompact() {
     var pieces = [$("chalkboard"), $("notebook"), $("counterBoard"), $("noteSheet"),
@@ -2017,6 +2023,34 @@ function judgeFinals(finals) {
      desmonta sola en el mismo instante — nunca hay doble
      rotación — y las transiciones no pierden apuesta, saldo ni
      carrera en curso. */
+  /* ───────── el viewport, MEDIDO en JS (nunca por unidades CSS) ──
+     BUG DE SUPERFICIE REAL (v13, navegador dentro de la app de
+     Muse — WKWebView): la etapa se veía ~2.5× y recortada. Causa
+     raíz, reproducida con sonda: el tamaño de #game cuelga de
+     unidades CSS de viewport (height:100dvh; en la vista girada
+     width:100dvh / height:100vw) y en ese WebView las unidades
+     quedan resueltas contra un viewport de layout inicial (~980)
+     que ya no es el real. fitStage leía game.clientWidth — la
+     medida envenenada misma — así que la escala salía de ahí
+     (0.785 en vez de 0.3125 en un 390×844 = 2.51×) y ni un resize
+     la curaba: la fuente de la medida seguía envenenada. En las
+     mismas condiciones innerWidth y visualViewport leen el
+     viewport verdadero. REGLA PERMANENTE: toda medida de pantalla
+     sale de viewportSize() y las cajas se fijan en px desde esa
+     medida; las unidades dvh/vw del CSS quedan solo como
+     aproximación de primer pintado, siempre sobrescrita por JS. */
+  function viewportSize() {
+    var w = window.innerWidth || 0, h = window.innerHeight || 0;
+    var vv = window.visualViewport;
+    if (vv && vv.width > 0 && vv.height > 0) {
+      // El viewport visual es lo que el usuario VE; si alguna
+      // fuente se desmadra hacia arriba, manda la menor — la
+      // etapa puede quedar un poco pequeña, jamás recortada.
+      w = w > 0 ? Math.min(w, vv.width) : vv.width;
+      h = h > 0 ? Math.min(h, vv.height) : vv.height;
+    }
+    return { w: w, h: h };
+  }
   function deviceAngle() {
     var a = null;
     if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") a = screen.orientation.angle;
@@ -2024,7 +2058,7 @@ function judgeFinals(finals) {
     if (a === null || isNaN(a)) return 0;
     return ((a % 360) + 360) % 360;
   }
-  function isLandscapeViewport() { return window.innerWidth > window.innerHeight; }
+  function isLandscapeViewport() { var vp = viewportSize(); return vp.w > vp.h; }
   function exitRotView() {
     document.body.classList.remove("rot-view", "rot-neg");
   }
@@ -2077,24 +2111,66 @@ function judgeFinals(finals) {
   /* ───────── ajuste de la etapa ─────────
      La etapa (1920×1248: la pintura y el frente del mostrador) se
      escala para llenar el marco; ya no hay tarjeta lateral que
-     restar — la escena es todo el ancho. */
+     restar — la escena es todo el ancho. La escala se deriva
+     SIEMPRE del viewport medido en JS (viewportSize) en el momento
+     de la llamada, y la caja #game se fija en px desde esa misma
+     medida — nunca se lee el tamaño de un elemento dimensionado
+     con unidades de viewport (la lección del bug v13: esa medida
+     puede venir envenenada de un viewport inicial que ya no es el
+     real, y la escala salía ~2.5× para siempre). fitStage es
+     idempotente y barato: se puede llamar en cada evento que
+     pueda mover el viewport sin costo ni efectos secundarios. */
   function fitStage() {
+    var vp = viewportSize();
+    var game = $("game");
+    var col = $("compactCol");
     if (document.body.classList.contains("compact-view")) {
+      // La caja entera se fija al viewport medido y la columna a
+      // su ancho de diseño (min(348px, 41.5% del viewport), el
+      // mismo de su regla CSS, pero calculado de la medida JS).
+      game.style.width = vp.w + "px";
+      game.style.height = vp.h + "px";
+      var colW = Math.min(348, Math.round(vp.w * 0.415));
+      col.style.width = colW + "px";
+      col.style.height = vp.h + "px";
       // Solo la pintura (1920×1080): se escala al alto disponible y
       // queda arriba a la izquierda; la banda del mostrador sale
       // del marco — sus controles viven en la columna — y la
       // tarjeta de la escena la recorta.
-      var sc = $("sceneCard");
-      var s2 = Math.min(sc.clientWidth / 1920, sc.clientHeight / 1080);
+      var s2 = Math.min((vp.w - colW) / 1920, vp.h / 1080);
       $("stage").style.transform = "scale(" + s2 + ")";
       return;
     }
-    var game = $("game");
-    var s = Math.min(game.clientWidth / 1920, game.clientHeight / 1248);
-    $("stage").style.transform = "scale(" + s + ")";
+    col.style.width = "";
+    col.style.height = "";
+    if (document.body.classList.contains("rot-view")) {
+      // La caja girada es el viewport cruzado, en px medidos: el
+      // CSS la propone con 100dvh/100vw y el JS la fija con la
+      // verdad — si las unidades venían envenenadas, quedan
+      // sobrescritas en el primer ajuste.
+      game.style.width = vp.h + "px";
+      game.style.height = vp.w + "px";
+      $("stage").style.transform = "scale(" + Math.min(vp.h / 1920, vp.w / 1248) + ")";
+      return;
+    }
+    game.style.width = vp.w + "px";
+    game.style.height = vp.h + "px";
+    $("stage").style.transform = "scale(" + Math.min(vp.w / 1920, vp.h / 1248) + ")";
   }
   window.addEventListener("resize", syncOrientation);
   window.addEventListener("orientationchange", function () { setTimeout(syncOrientation, 60); });
+  // Todo lo que puede cambiar el viewport re-ajusta la etapa:
+  // el viewport visual (barras que aparecen/desaparecen, WebViews
+  // que se asientan tras abrir), la vuelta desde segundo plano
+  // (pageshow) y la carga completa (load). En un WebView empotrado
+  // el viewport puede terminar de asentarse DESPUÉS de que el
+  // script corrió, sin evento alguno: el arranque agenda además
+  // pases diferidos de re-verificación (abajo, en el arranque).
+  if (window.visualViewport && visualViewport.addEventListener) {
+    visualViewport.addEventListener("resize", syncOrientation);
+  }
+  window.addEventListener("pageshow", syncOrientation);
+  window.addEventListener("load", syncOrientation);
 
   /* ───────── arranque ───────── */
   load();
@@ -2109,6 +2185,14 @@ function judgeFinals(finals) {
   fitStage();
   requestAnimationFrame(fitStage);
   syncOrientation();   // en portrait: la vista girada entra sola al abrir
+  // Re-verificación diferida tras la carga: un WebView empotrado
+  // puede asentar su viewport real decenas o cientos de ms después
+  // del primer pintado, sin disparar evento. Tres pases baratos e
+  // idempotentes lo cazan; si el viewport ya era el bueno, no
+  // cambian nada.
+  setTimeout(syncOrientation, 150);
+  setTimeout(syncOrientation, 450);
+  setTimeout(syncOrientation, 1000);
   var veil = $("veil");
   try {
     if (localStorage.getItem(WELCOME_KEY)) veil.hidden = true;

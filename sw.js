@@ -18,7 +18,15 @@
 // Las NAVEGACIONES van network-first (la página siempre se pide a
 // la red primero; la caché solo responde sin conexión) y los
 // assets cache-first. La caché es propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v12";
+// La v13 fuerza el refresco tras el ARREGLO DEL VIEWPORT HOSTIL:
+// la escala de la etapa ya no se deriva del tamaño de #game
+// (dimensionado con 100dvh/100vw — en el WKWebView de la app de
+// Muse esas unidades quedan resueltas contra un viewport
+// inicial de ~980 y la etapa se veía ~2.5× recortada) sino del
+// viewport medido en JS (visualViewport/innerWidth), con las
+// cajas fijadas en px y re-ajuste en resize/orientationchange/
+// visualViewport.resize/pageshow/load más pases diferidos.
+const CACHE_NAME = "pica-escena-prototipo-v13";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
