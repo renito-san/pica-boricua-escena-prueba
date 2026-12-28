@@ -50,7 +50,17 @@
 // origen. Los conjuntos, el ancla y el dinero no cambian;
 // solo los nombres, en los letreros, el globo, la tiza, el
 // cuaderno y la ayuda.
-const CACHE_NAME = "pica-escena-prototipo-v16";
+// La v17 fuerza el refresco tras la OCLUSIÓN RECONSTRUIDA
+// del piquero: la de la v15 solo trazaba su intrusión
+// DENTRO del disco (nada sobre y≈434) y los caballos — que
+// se alzan sobre el borde en el arco superior-izquierdo,
+// donde TODAS las paradas caen por la fórmula del sorteo —
+// le cruzaban la quijada y la cara (fuga medida: 1,014
+// píxeles de caballo sobre su silueta, caja x 739–818 ·
+// y 424–458). El polígono nuevo traza su silueta COMPLETA
+// sobre la pintura en juego (escena.webp): cabeza, cara,
+// cuello, torso, brazo y manigueta.
+const CACHE_NAME = "pica-escena-prototipo-v17";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
