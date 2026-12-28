@@ -129,6 +129,16 @@
     font-size:25px; font-weight:900; padding:14px 24px; border-radius:999px; cursor:pointer;
   }
   body.rot-view #rotExitBtn{ display:block; }
+  /* aviso breve al entrar en la vista girada: se lee y se desvanece */
+  #rotHint{
+    display:none; position:absolute; left:50%; top:16px; transform:translateX(-50%); z-index:29;
+    background:rgba(4,30,15,.85); color:var(--crema); border:2px solid rgba(255,210,63,.55);
+    font-size:24px; font-weight:700; padding:10px 24px; border-radius:999px;
+    opacity:0; pointer-events:none; white-space:nowrap;
+  }
+  body.rot-view #rotHint{ display:block; }
+  #rotHint.play{ animation:hintFade 5.5s ease forwards; }
+  @keyframes hintFade{ 0%{ opacity:0; } 8%{ opacity:1; } 78%{ opacity:1; } 100%{ opacity:0; } }
 
   /* ════════ pizarrita del saldo, colgada del poste ════════ */
   #chalkboard{
@@ -332,16 +342,18 @@
     box-shadow:0 5px 0 #052a16;
   }
 
-  /* ════════ puerta de giro (portrait) ════════
+  /* ════════ portrait: vista girada AUTOMÁTICA + puerta ════════
      PRINCIPIO: manda la rotación del teléfono; la página nunca pelea
-     con ella. La acción principal de la puerta es GIRAR el teléfono:
-     en cuanto el viewport pasa a landscape, la puerta desaparece sola
-     (media query) y el juego corre en el landscape NATIVO. «Girar la
-     vista» queda solo como respaldo para navegadores que no rotan
-     (webviews con la app en vertical), y TODA su CSS vive dentro del
-     media query portrait: al llegar el landscape real, la rotación
-     CSS deja de aplicar en el mismo instante — imposible que las dos
-     rotaciones se sumen o se cancelen. */
+     con ella. Y lo que se ve LLENA la pantalla: en portrait la etapa
+     entra SOLA en la vista girada al abrir (el JS añade .rot-view al
+     arrancar y al volver de landscape) — sin puerta de por medio y
+     sin tocar nada. La puerta queda como «vista normal»: solo
+     aparece si el jugador sale de la vista girada con ↺ Vista
+     normal, y su botón «Girar la vista» vuelve a entrar. TODA la CSS
+     de la vista girada vive dentro del media query portrait: al
+     llegar el landscape real, la rotación CSS deja de aplicar en el
+     mismo instante — imposible que las dos rotaciones se sumen o se
+     cancelen — y el juego corre en el landscape NATIVO. */
   #rotateGate{
     display:none; position:fixed; inset:0; z-index:60; background:#052e1a;
     flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:26px; text-align:center;
@@ -409,9 +421,10 @@
 </head>
 <body>
 
-  <!-- Puerta de giro: la caseta se juega en horizontal. La acción
-       principal es girar el teléfono; el botón es solo el respaldo
-       para navegadores que no rotan. -->
+  <!-- Puerta («vista normal»): la caseta se juega en horizontal y en
+       portrait la vista girada entra AUTOMÁTICA al abrir; esta puerta
+       solo aparece si el jugador sale de la vista girada con
+       ↺ Vista normal. Su botón vuelve a entrar en la vista girada. -->
   <div id="rotateGate">
     <img src="puerta.webp" alt="La caseta de la pica">
     <div class="rot-phone" aria-hidden="true"><div class="rot-phone-body"></div></div>
@@ -439,6 +452,7 @@
           <button id="btnHelpTop" type="button" aria-label="Ayuda">?</button>
         </div>
         <button id="rotExitBtn" type="button">↺ Vista normal</button>
+        <div id="rotHint" aria-hidden="true">Vista girada · gira el teléfono para verlo nativo</div>
 
         <!-- pizarrita del saldo, colgada del poste de la caseta -->
         <div id="chalkboard" aria-label="Saldo y puntos">
@@ -1412,15 +1426,20 @@ function judgeFinals(finals) {
     });
   });
 
-  /* ───────── puerta de giro / vista girada ─────────
+  /* ───────── vista girada AUTOMÁTICA / puerta ─────────
      Manda la rotación del teléfono; la página nunca pelea con ella.
-     «Girar la vista» es solo el respaldo para navegadores que no
-     rotan, y es CONSCIENTE de la orientación: la dirección de la
-     rotación CSS se escoge con screen.orientation.angle (window.
-     orientation como respaldo) — 180° invierte el sentido — y en
-     cuanto el viewport pasa a landscape real, la vista girada se
-     desmonta sola y limpia (la CSS también vive solo en portrait,
-     así que nunca hay doble rotación). */
+     Y lo que se ve LLENA la pantalla: en portrait la etapa entra
+     SOLA en la vista girada al abrir — sin puerta de por medio y sin
+     tocar nada — y vuelve a entrar sola al regresar de landscape.
+     La dirección de la rotación CSS se escoge con
+     screen.orientation.angle (window.orientation como respaldo) —
+     180° invierte el sentido (rot-neg) — y en cuanto el viewport
+     pasa a landscape real, la vista girada se desmonta sola y limpia
+     (la CSS también vive solo en portrait, así que nunca hay doble
+     rotación). La puerta queda como «vista normal»: solo aparece si
+     el jugador sale con ↺ Vista normal; la bandera normalChosen
+     impide que un resize cualquiera lo devuelva a la vista girada
+     contra su voluntad, y se limpia al pasar por landscape. */
   function deviceAngle() {
     var a = null;
     if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") a = screen.orientation.angle;
@@ -1432,19 +1451,44 @@ function judgeFinals(finals) {
   function exitRotView() {
     document.body.classList.remove("rot-view", "rot-neg");
   }
+  var normalChosen = false;
+  function playRotHint() {
+    var h = $("rotHint");
+    if (!h) return;
+    h.classList.remove("play");
+    void h.offsetWidth;   // reinicia la animación del aviso
+    h.classList.add("play");
+  }
+  function enterRotView() {
+    if (isLandscapeViewport()) return;   // ya está en horizontal: nada que girar
+    var was = document.body.classList.contains("rot-view");
+    document.body.classList.toggle("rot-neg", deviceAngle() === 180);
+    document.body.classList.add("rot-view");
+    if (!was) playRotHint();
+    requestAnimationFrame(function () { fitStage(); setTimeout(fitStage, 80); });
+  }
   function syncOrientation() {
-    // Landscape real (primario o secundario): fuera la vista girada,
-    // la etapa queda derecha, a marco completo, en el layout nativo.
-    if (isLandscapeViewport()) exitRotView();
+    if (isLandscapeViewport()) {
+      // Landscape real (primario o secundario): fuera la vista
+      // girada, la etapa queda derecha, a marco completo, en el
+      // layout nativo — y se limpia la bandera de «vista normal».
+      normalChosen = false;
+      exitRotView();
+    } else if (!normalChosen && !document.body.classList.contains("rot-view")) {
+      // Portrait sin vista girada (y sin que el jugador haya pedido
+      // la vista normal): la etapa entra sola a pantalla completa.
+      // Si ya está dentro, no se toca — la dirección escogida al
+      // entrar (rot-neg incluida) se respeta.
+      enterRotView();
+    }
     fitStage();
   }
   $("btnRotView").addEventListener("click", function () {
-    if (isLandscapeViewport()) return;   // ya está en horizontal: nada que girar
-    document.body.classList.toggle("rot-neg", deviceAngle() === 180);
-    document.body.classList.add("rot-view");
-    requestAnimationFrame(function () { fitStage(); setTimeout(fitStage, 80); });
+    normalChosen = false;
+    enterRotView();
   });
   $("rotExitBtn").addEventListener("click", function () {
+    normalChosen = true;
     exitRotView();
     requestAnimationFrame(fitStage);
   });
@@ -1493,6 +1537,7 @@ function judgeFinals(finals) {
   updateJugada(false);
   fitStage();
   requestAnimationFrame(fitStage);
+  syncOrientation();   // en portrait: la vista girada entra sola al abrir
   var veil = $("veil");
   try {
     if (localStorage.getItem(WELCOME_KEY)) veil.hidden = true;
@@ -1506,7 +1551,8 @@ function judgeFinals(finals) {
   // ganchos de prueba (no visibles): permiten conducir una carrera en QA
   window.__picaV2 = { state: state, horsePos: horsePos, placeCaballo: placeCaballo,
                       selectionFor: selectionFor, judgeFinals: judgeFinals,
-                      deviceAngle: deviceAngle, syncOrientation: syncOrientation };
+                      deviceAngle: deviceAngle, syncOrientation: syncOrientation,
+                      enterRotView: enterRotView };
 })();
 
 </script>

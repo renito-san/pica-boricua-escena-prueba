@@ -1,5 +1,9 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v9 fuerza el refresco tras la INTEGRACIÓN a la escena:
+// La caché v10 fuerza el refresco tras la corrección de PANTALLA
+// COMPLETA: en portrait la vista girada entra automática al abrir y
+// llena el viewport, sin puerta de por medio (la puerta queda como
+// «vista normal»). La v9 había forzado otro refresco tras la
+// INTEGRACIÓN a la escena:
 // desaparece el panel lateral y todos los controles viven dentro de
 // la caseta (letreros de madera, fichas de dominó, placa de correr,
 // pizarrita del saldo y cuadernito). La v8 había forzado otro
@@ -17,7 +21,7 @@
 // idénticos, con CORS abierto — y se cachean bajo las URLs locales
 // para que el juego suene completo también sin conexión. La caché es
 // propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v9";
+const CACHE_NAME = "pica-escena-prototipo-v10";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
