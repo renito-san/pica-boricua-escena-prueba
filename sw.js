@@ -33,7 +33,17 @@
 // heredada venía de otra base y los caballos corrían fuera de
 // su riel. El juez y los resultados no cambian; cambia dónde
 // se dibuja la carrera.
-const CACHE_NAME = "pica-escena-prototipo-v14";
+// La v15 fuerza el refresco tras la CORRECCIÓN TRIPLE de
+// René: (1) LANDSCAPE ÚNICAMENTE — una sola presentación, la
+// escena integrada tal cual en toda configuración; el modo
+// compacto salió del código; (2) el anuncio de la jugada
+// nombra LA CELDA TOCADA (la matriz 24×4 probó que conjunto,
+// resaltado y fichas siempre coincidieron, pero la cuarta y
+// Bajando se anunciaban por otra casilla); (3) la placa
+// numerada va SOBRE el caballo (su centro caía en ρ≈250–277,
+// fuera del disco de 232) y la oclusión del piquero se trazó
+// desde su intrusión medida en la pintura (x≈732–895).
+const CACHE_NAME = "pica-escena-prototipo-v15";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

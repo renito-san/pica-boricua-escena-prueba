@@ -57,7 +57,15 @@
   }
   .zoomwrap{ position:absolute; left:0; top:0; width:1920px; height:1080px; transition:transform 1.35s ease-in-out; transform-origin:970px 498px; }
   .zoomwrap.zoomed{ transform:scale(2.02); }
-  .stage .occ{ clip-path:polygon(42.7% 35.2%, 45.9% 35.2%, 44.9% 40.2%, 44.3% 45.4%, 45.3% 50.0%, 46.1% 52.3%, 42.7% 52.3%); pointer-events:none; }
+  /* La oclusión del piquero, REMEDIDA en la v15 sobre la pintura
+     (escena-fuente.png): la tira vieja (x 820–885) cubría menos de
+     la mitad de su intrusión real en el disco — la medición por
+     filas de la elipse (ρ≤238, mitad izquierda) lo pone invadiendo
+     desde x≈732 (arco de las 9) hasta su silueta en x≈732–895,
+     y≈434–566. Este polígono traza esa intrusión medida: la
+     pintura se re-pinta sobre el canvas en todo el sector donde
+     él está DELANTE del anillo, y los caballos pasan tras él. */
+  .stage .occ{ clip-path:polygon(45.3% 40.2%, 46.3% 41.7%, 45.5% 42.8%, 44.5% 43.9%, 44.4% 45.0%, 44.7% 46.1%, 45.0% 47.2%, 45.8% 48.3%, 46.1% 49.4%, 46.5% 50.6%, 46.1% 51.7%, 44.8% 52.4%, 41.7% 52.2%, 39.4% 50.7%, 38.4% 48.5%, 38.1% 46.1%, 38.4% 43.7%, 39.5% 41.9%, 41.7% 40.7%, 43.6% 40.2%); pointer-events:none; }
   #ringSvg,#boardSvg{ position:absolute; left:0; top:0; width:1920px; height:1080px; }
   #markers{ position:absolute; left:0; top:0; width:1920px; height:1080px; pointer-events:none; }
   /* La capa de la carrera es un CANVAS (v12): los 24 caballitos con
@@ -369,174 +377,6 @@
     body.rot-view.rot-neg .game{ transform:rotate(-90deg) translateX(-100%); }
   }
 
-  /* ════════ MODO COMPACTO — horizontal aplastado (< 340 px) ════
-     Landscape con alto útil < 340 px (el Safari de René con las
-     barras visibles: ≈844×274): la caseta integrada no cabe ahí sin
-     cortarse, así que la presentación cambia — la pintura (los 1080
-     superiores de la etapa, SIN la banda del mostrador) se escala
-     al alto disponible y queda a la izquierda, y a la derecha una
-     columna de madera recibe TODOS los controles. Son los MISMOS
-     elementos del juego: el JS los muda a #compactCol al entrar al
-     modo y los devuelve a su sitio exacto en la etapa al salir —
-     misma lógica, mismos estados, nada duplicado. La clase
-     body.compact-view la pone y la quita el JS (syncOrientation);
-     ninguna regla de este modo vive en un media query. */
-  #compactCol{ display:none; }
-  body.compact-view #compactCol{
-    display:flex; flex-direction:column; gap:4px;
-    width:min(348px,41.5vw); flex:none; height:100dvh; overflow:hidden;
-    padding:5px 8px;
-    background:linear-gradient(180deg,#5d3513,#3c220a);
-    border-left:6px solid #96662f;
-    box-shadow:inset 0 3px 0 rgba(255,220,150,.3);
-  }
-  /* la pintura sola, arriba a la izquierda; la banda del mostrador
-     queda fuera del marco y la tarjeta la recorta */
-  body.compact-view .scene-card{ align-items:flex-start; justify-content:flex-start; }
-  body.compact-view .stage{ transform-origin:top left; }
-  /* los botones de sonido/ayuda de la pintura se apagan en este
-     modo: la ayuda vive en la hoja del cuaderno, en la columna */
-  body.compact-view .topbtns{ display:none; }
-
-  /* la pizarrita, en versión de una franja */
-  body.compact-view #chalkboard{
-    position:relative; left:auto; top:auto; width:100%; z-index:auto;
-    border-width:5px; border-radius:7px; padding:3px 12px 4px; text-align:left;
-    display:flex; align-items:center; column-gap:12px;
-    box-shadow:0 5px 10px rgba(0,0,0,.4), inset 0 0 18px rgba(0,0,0,.55);
-  }
-  body.compact-view #chalkboard::before,body.compact-view #chalkboard::after{ display:none; }
-  body.compact-view #chalkboard .cb-lab{ font-size:12px; letter-spacing:.2em; margin-left:0; }
-  body.compact-view #saldoVal{ font-size:20px; line-height:1.1; }
-  body.compact-view #ptsLine{ font-size:11.5px; line-height:1.15; flex:1; text-align:right; }
-
-  /* el cuadernito, como una tira de papel bajo la pizarrita */
-  body.compact-view #notebook{
-    position:relative; left:auto; top:auto; width:100%; height:auto; z-index:auto;
-    transform:none; padding:3px 12px 4px; border-left-width:10px; border-radius:5px 9px 9px 5px;
-    box-shadow:0 4px 8px rgba(0,0,0,.4);
-  }
-  body.compact-view #notebook .nb-t{ display:inline; font-size:13.5px; }
-  body.compact-view #notebook .nb-s{ display:inline; font-size:11.5px; margin:0 0 0 8px; }
-  body.compact-view #noteBadge{
-    left:auto; right:6px; bottom:auto; top:-11px; width:auto;
-    font-size:12px; padding:2px 9px;
-  }
-
-  /* el mostrador entero se re-acomoda en rejilla dentro de la
-     columna: letreros 2×2 a la izquierda, las fichas en rejilla
-     2×4 a la derecha, la placa bajo los letreros y la tiza al pie.
-     .signs-row se disuelve (display:contents) para que letreros y
-     placa sean piezas directas de la rejilla del mostrador. */
-  body.compact-view #counterBoard{
-    position:relative; left:auto; right:auto; top:auto; height:auto; z-index:auto;
-    flex:1 1 auto; padding:6px 8px;
-    display:grid; column-gap:6px; row-gap:4px;
-    grid-template-columns:repeat(6,1fr);
-    grid-template-rows:auto auto 1fr auto;
-    grid-template-areas:
-      "s1 s1 s2 s2 chips chips"
-      "s3 s3 s4 s4 chips chips"
-      "placa placa placa placa chips chips"
-      "strip strip strip strip strip strip";
-    border-top-width:5px; border-radius:9px;
-    box-shadow:inset 0 3px 0 rgba(255,220,150,.3);
-  }
-  body.compact-view .signs-row{ display:contents; }
-  body.compact-view .sign[data-type="numero"]{ grid-area:s1; }
-  body.compact-view .sign[data-type="linea"]{ grid-area:s2; }
-  body.compact-view .sign[data-type="cuarta"]{ grid-area:s3; }
-  body.compact-view .sign[data-type="bajando"]{ grid-area:s4; }
-  body.compact-view #btnCorrer{ grid-area:placa; }
-  body.compact-view #chips{ grid-area:chips; }
-  body.compact-view .chalk-strip{ grid-area:strip; }
-  body.compact-view .sign{
-    padding:3px; border-width:2px; border-radius:8px; overflow:hidden;
-  }
-  body.compact-view .sign .tl{ font-size:13.5px; line-height:1.08; letter-spacing:0; white-space:nowrap; }
-  body.compact-view .sign .tm{
-    font-size:9px; margin-top:1px; line-height:1.1;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
-  body.compact-view .sign::before,body.compact-view .sign::after{ width:7px; height:7px; top:5px; }
-  body.compact-view .sign::before{ left:6px; }
-  body.compact-view .sign::after{ right:6px; }
-  body.compact-view .placa{
-    flex:none; font-size:18px; letter-spacing:0; padding:4px 0 5px;
-    border-width:3px; border-radius:10px;
-    /* TOPE DE ALTO: la fila 1fr de la rejilla no puede estirar la
-       placa a bloque gigante en pantallas de 320–339 px de alto */
-    max-height:70px; align-self:center; width:100%;
-    box-shadow:inset 0 3px 0 rgba(255,255,255,.35), inset 0 -8px 12px rgba(0,0,0,.3), 0 5px 0 #6d0f08, 0 8px 12px rgba(0,0,0,.4);
-  }
-  body.compact-view .placa.ready{
-    box-shadow:inset 0 3px 0 rgba(255,255,255,.4), inset 0 -8px 12px rgba(0,0,0,.28), 0 5px 0 #6d0f08,
-               0 0 26px rgba(255,72,50,.55), 0 8px 12px rgba(0,0,0,.4);
-  }
-  body.compact-view .chalk-strip{
-    margin-top:0; height:auto; min-height:24px; padding:3px 10px; gap:10px; border-radius:6px;
-  }
-  body.compact-view .chalk-strip .monto-lab{ font-size:11px; }
-  body.compact-view #montoVal{ font-size:15px; }
-  /* la tiza compacta va en DOS LÍNEAS con fórmula corta: la jugada
-     y el premio («si pega, cobra $X») se leen COMPLETOS, sin «…» */
-  body.compact-view #jugadaLine{
-    font-size:12.5px; text-align:left; white-space:normal; line-height:1.2;
-    overflow:visible; text-overflow:clip;
-  }
-  /* el botón de sonido vive en la pizarrita en este modo (la
-     esquina de la pintura se apaga): mismo botón, mudado por el JS */
-  body.compact-view #chalkboard #btnSound{
-    position:relative; flex:none; width:30px; height:30px; border-radius:50%;
-    border:2px solid rgba(247,234,210,.5); background:rgba(4,30,15,.72);
-    color:var(--crema); font-size:16px; cursor:pointer; padding:0;
-  }
-  body.compact-view #chalkboard #btnSound::after{ content:none; }
-  /* la etiqueta ⏩ Definición se muda a la columna en este modo:
-     botón ancho y alto, no la tirita de 67×20 sobre la pintura */
-  body.compact-view .skiptag{
-    position:relative; right:auto; top:auto; width:100%; flex:none;
-    font-size:16px; padding:9px 0; text-align:center; border-radius:9px;
-  }
-  body.compact-view .chips-row{
-    display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:5px;
-    margin-top:0; height:auto;
-  }
-  body.compact-view .domino-chip{
-    padding:2px 0 3px; border-width:2px; border-radius:8px; gap:0;
-  }
-  body.compact-view .domino-chip .cv{ font-size:15.5px; }
-  body.compact-view .domino-chip .cp{ display:none; }
-  /* sin la extensión del blanco hacia arriba: en la rejilla
-     compacta la ficha de arriba es otra ficha, no la tiza */
-  body.compact-view .domino-chip::after{ content:none; }
-  body.compact-view .domino-chip.active{ transform:translateY(-4px); }
-
-  /* la hoja del cuaderno, abierta SOBRE la pintura en este modo:
-     el JS la muda al body y aquí se presenta como hoja fija */
-  body.compact-view #noteSheet{
-    position:fixed; left:8px; right:8px; top:8px; bottom:8px; width:auto; z-index:46;
-    transform:none; padding:12px 16px 12px 58px; overflow-y:auto;
-  }
-  body.compact-view #noteSheet .ns-title{ font-size:18px; }
-  body.compact-view #noteSheet .ns-head{ position:static; margin:0; padding:0; background:transparent; }
-  body.compact-view #noteSheet #noteDone{ position:static; }
-  body.compact-view #noteClose{ width:38px; height:38px; font-size:20px; border-width:2px; }
-  /* las columnas se encogen y ruedan POR DENTRO: el título, el pie
-     y el botón «Seguir jugando» quedan siempre a la vista */
-  body.compact-view #noteSheet .ns-cols{ gap:18px; margin-top:4px; flex:1 1 auto; min-height:0; }
-  body.compact-view #noteSheet .ns-col-main,body.compact-view #noteSheet .ns-col-hist{ overflow-y:auto; min-height:0; }
-  body.compact-view #resultPanel{ font-size:15.5px; line-height:1.4; }
-  body.compact-view #resultPanel .rw{ font-size:19px; }
-  body.compact-view .btn-again{ font-size:14.5px; padding:8px; margin-top:8px; border-width:2px; }
-  body.compact-view #noteSheet .hist{ font-size:13.5px; line-height:1.4; }
-  body.compact-view #noteSheet .hist h4,body.compact-view #noteSheet details.note summary{ font-size:12px; margin-bottom:4px; }
-  body.compact-view #noteSheet #histRows{ max-height:none; }
-  body.compact-view #noteSheet .ns-foot{ gap:18px; margin-top:8px; }
-  body.compact-view #noteSheet details.note{ font-size:13px; line-height:1.4; }
-  body.compact-view #noteSheet details.help{ font-size:13.5px; line-height:1.45; }
-  body.compact-view #noteDone{ font-size:15px; padding:8px; margin-top:10px; box-shadow:0 4px 0 #052a16; }
-
   /* ════════ velo de bienvenida ════════ */
   #veil{
     position:fixed; inset:0; z-index:70; background:rgba(3,24,12,.9);
@@ -564,7 +404,9 @@
        2026-12-28): sin puerta, sin aviso, sin botón de girar y sin
        pantalla intermedia. En portrait la etapa se auto-rota a
        pantalla completa (la vista girada canónica) y en landscape
-       corre nativo; el horizontal aplastado usa el modo compacto. -->
+       corre nativo. UNA SOLA presentación (ampliación v15): la
+       escena integrada es la misma en toda configuración — el
+       modo compacto salió del código, no quedó escondido. -->
 
   <div class="game" id="game">
     <section class="scene-card" id="sceneCard">
@@ -656,12 +498,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Columna del MODO COMPACTO (horizontal aplastado): nace vacía.
-         Al entrar al modo, el JS muda aquí los mismos controles de
-         la caseta (pizarrita, cuadernito y el mostrador completo) y
-         los devuelve a la etapa al salir. Nada se duplica. -->
-    <aside id="compactCol" aria-label="Controles de la caseta en modo compacto"></aside>
   </div>
 
   <div id="veil">
@@ -840,7 +676,7 @@ function judgeFinals(finals) {
 
   /* ───────── estado ───────── */
   var state = {
-    balance: START_BALANCE, type: "numero", selection: [], selDesc: "",
+    balance: START_BALANCE, type: "numero", selection: [], selDesc: "", anchor: 0,
     amount: 1, racing: false, history: [],
     stats: { races: 0, wins: 0, best: 0, maxBal: 0, totalWon: 0, points: 0, streak: 0,
              copaWeek: "", copaPts: 0, copaFin: 0, copaCam: 0 }
@@ -1100,31 +936,49 @@ function judgeFinals(finals) {
       });
     });
   }
+  /* ════ LA FUENTE ÚNICA DE LA JUGADA (corrección v15) ════
+     selectionFor es la ÚNICA función que produce una jugada: el
+     conjunto, su descripción y su ANCLA salen de la misma cuenta, y
+     de ella cuelgan el resaltado del tablero, las fichas, el globo,
+     la tiza y la liquidación — ninguna representación hace su
+     propia cuenta. El ancla es LA CELDA TOCADA, y la descripción
+     la nombra a ella: la caza de la v15 (matriz 24×4 con toques
+     reales) probó que conjunto, resaltado y fichas coincidían
+     siempre, pero el anuncio nombraba OTRA celda en 53 de 96
+     casos — la cuarta se nombraba por la casilla de lejos de la
+     columna (tocar el 19 → «a la cuarta del 1») y Bajando por la
+     esquina lejana del bloque (tocar el 21 o el 22 → conjunto
+     {15,16,21,22} anunciado «bajando por el 15») — y por eso René
+     las veía «intercambiadas»: su dedo estaba en una casilla y el
+     juego cantaba otra. La línea se nombra por su rango completo
+     (1–6, 7–12…), que es el nombre del conjunto entero. */
   function selectionFor(r, c) {
-    if (state.type === "numero") return { nums: [BOARD_ROWS[r][c]], desc: "al número " + BOARD_ROWS[r][c] };
-    if (state.type === "linea") return { nums: BOARD_ROWS[r].slice(), desc: "a la línea " + BOARD_ROWS[r][0] + "–" + BOARD_ROWS[r][5] };
+    var anchor = BOARD_ROWS[r][c];
+    if (state.type === "numero") return { nums: [anchor], desc: "al número " + anchor, anchor: anchor };
+    if (state.type === "linea") return { nums: BOARD_ROWS[r].slice(), desc: "a la línea " + BOARD_ROWS[r][0] + "–" + BOARD_ROWS[r][5], anchor: anchor };
     if (state.type === "cuarta") {
       var col = BOARD_ROWS.map(function (row) { return row[c]; });
-      return { nums: col, desc: "a la cuarta del " + col[0] };
+      return { nums: col, desc: "a la cuarta del " + anchor, anchor: anchor };
     }
     // bajando: bloque 2×2 que baja desde la casilla hacia el jugador.
     // Vertical: nace en la fila tocada y baja una más (en la fila de
     // cerca nace una antes). Horizontal: en la mitad izquierda nace en
     // la columna tocada; en la derecha, una antes — el bloque se apoya
     // hacia el centro del tablero (ej.: el 17 → {16,17,22,23}; el 19,
-    // en la esquina, → {13,14,19,20}).
+    // en la esquina, → {13,14,19,20}). El CONJUNTO no cambia (es la
+    // regla de apoyo aprobada); lo que se nombra es la celda tocada.
     var r2 = (r === 3) ? 2 : r, c2 = (c > 2) ? c - 1 : c;
     var nums = [BOARD_ROWS[r2][c2], BOARD_ROWS[r2][c2 + 1], BOARD_ROWS[r2 + 1][c2], BOARD_ROWS[r2 + 1][c2 + 1]];
-    return { nums: nums, desc: "bajando por el " + nums[0] };
+    return { nums: nums, desc: "bajando por el " + anchor, anchor: anchor };
   }
   function onCellTap(r, c) {
     if (state.racing || starting) return;
     clearWinCell();
     var sel = selectionFor(r, c);
-    state.selection = sel.nums; state.selDesc = sel.desc;
+    state.selection = sel.nums; state.selDesc = sel.desc; state.anchor = sel.anchor;
     betDirty = true; refreshAgainBtn();
     refreshBoardSel(); updateJugada(false);
-    say("Vas " + sel.desc + "… escoge el monto y dale ¡A CORRER!", BOARD_ROWS[r][c]);
+    say("Vas " + sel.desc + "… escoge el monto y dale ¡A CORRER!", sel.anchor);
     snd("tac");
   }
   function refreshBoardSel() {
@@ -1240,11 +1094,24 @@ function judgeFinals(finals) {
     var dx = (TCX + lrx * Math.cos(a2)) - x;
     var t = (Math.sin(a) + 1) / 2;                    // 0 lejos · 1 cerca
     var w = SPRITE_W * (0.60 + 0.42 * t) * (0.80 + 0.20 * (r / 120));
-    var dirx = (x - TCX) / TRX, diry = (y - TCY) / TRY_;
-    var dl = Math.sqrt(dirx * dirx + diry * diry) || 1;
+    var h = w * SPR_RATIO;
+    var flip = dx < 0 ? -1 : 1;
     var bs = Math.max(26, 40 * (0.62 + 0.38 * t));
-    return { x: x, y: y, a: a, r: r, lrx: lrx, lry: lry, w: w, h: w * SPR_RATIO, flip: dx < 0 ? -1 : 1,
-             bs: bs, bx: x + (dirx / dl) * bs * 0.95, by: y + (diry / dl) * bs * 0.55 };
+    /* LA PLACA VA SOBRE EL CABALLO (corrección v15): la fórmula
+       heredada la empujaba «hacia afuera» del centro en el espacio
+       paramétrico de la elipse — y en una elipse tan plana
+       (k = 0.2819) ese empujón vertical de ~0.55·bs equivale a
+       +50…+78 unidades de ρ: el centro de la placa caía en
+       ρ ≈ 250–277, FUERA del disco (borde 232), flotando sobre el
+       cielo y el piquero en el arco de lejos y sobre la madera en
+       el de cerca — exactamente lo que René vio en la definición
+       («placas fuera del borde del anillo»). La placa es la chapa
+       del número QUE LLEVA el caballito: su centro va sobre el
+       torso del sprite (la base del poste sigue clavada en su
+       carril medido; la placa viaja con el caballo, no con una
+       elipse fantasma). */
+    return { x: x, y: y, a: a, r: r, lrx: lrx, lry: lry, w: w, h: h, flip: flip,
+             bs: bs, bx: x + flip * w * 0.14, by: y - h * 0.50 };
   }
   function drawHorse(ctx, n, g) {
     var rock = state.racing ? Math.sin(horsePos[n] * Math.PI * 2 * 4) * 3.4 : 0;
@@ -1431,20 +1298,13 @@ function judgeFinals(finals) {
     jugadaIsErr = !!isErr;
     el.classList.toggle("err", !!isErr);
     if (isErr) { refreshPlaca(); return; }
-    var compact = document.body.classList.contains("compact-view");
     if (!state.selection.length) {
-      el.textContent = compact ? "Sin jugada — toca un número." : "Sin jugada — toca un número del tablero.";
+      el.textContent = "Sin jugada — toca un número del tablero.";
       refreshPlaca(); return;
     }
     var prize = money(round2(state.amount * TYPES[state.type].mult));
-    if (compact) {
-      // fórmula corta de dos líneas: jugada Y premio, completos
-      var d = state.selDesc;
-      el.textContent = d.charAt(0).toUpperCase() + d.slice(1) + " · " + money(state.amount) + " → cobra " + prize;
-    } else {
-      el.textContent = "Tu jugada: " + state.selDesc + " · " + money(state.amount) +
-        " → si pega, cobra " + prize + ".";
-    }
+    el.textContent = "Tu jugada: " + state.selDesc + " · " + money(state.amount) +
+      " → si pega, cobra " + prize + ".";
     refreshPlaca();
   }
   function hintErr(txt) { var el = $("jugadaLine"); jugadaIsErr = true; el.classList.add("err"); el.textContent = txt; }
@@ -1709,7 +1569,7 @@ function judgeFinals(finals) {
     state.racing = false;
     $("btnSkip").hidden = true;
     raceSkipAsked = false;
-    lastBet = { type: bet.type, selection: bet.selection.slice(), desc: bet.desc, amount: bet.amount };
+    lastBet = { type: bet.type, selection: bet.selection.slice(), desc: bet.desc, amount: bet.amount, anchor: bet.anchor || 0 };
     betDirty = false; refreshAgainBtn();
     // el ganador se tiñe de dorado, los pasados se apagan y el
     // anillo dorado se dibuja — todo en la pasada del canvas
@@ -1914,7 +1774,7 @@ function judgeFinals(finals) {
     if (amt < 0.25) { hintErr("La apuesta mínima es $0.25."); return; }
     if (amt > t.max) { hintErr(t.label + " tiene límite de " + money(t.max) + " — como dice el rótulo de la caseta."); return; }
     if (amt > state.balance) { hintErr("Eso es más de lo que tienes. Tu saldo es " + money(state.balance) + "."); return; }
-    launchBet({ type: state.type, selection: state.selection.slice(), desc: state.selDesc, amount: amt });
+    launchBet({ type: state.type, selection: state.selection.slice(), desc: state.selDesc, amount: amt, anchor: state.anchor });
   });
   $("btnAgain").addEventListener("click", function () {
     if (!lastBet || state.racing || starting) return;
@@ -1929,9 +1789,10 @@ function judgeFinals(finals) {
     });
     state.selection = lastBet.selection.slice();
     state.selDesc = lastBet.desc;
+    state.anchor = lastBet.anchor || lastBet.selection[0];
     state.amount = lastBet.amount;
     refreshBoardSel(); syncChips(); updateJugada(false);
-    launchBet({ type: lastBet.type, selection: lastBet.selection.slice(), desc: lastBet.desc, amount: lastBet.amount });
+    launchBet({ type: lastBet.type, selection: lastBet.selection.slice(), desc: lastBet.desc, amount: lastBet.amount, anchor: state.anchor });
   });
   $("btnSkip").addEventListener("click", function () { raceSkipAsked = true; });
   document.querySelectorAll(".sign").forEach(function (tab) {
@@ -1944,77 +1805,28 @@ function judgeFinals(finals) {
         x.setAttribute("aria-selected", on ? "true" : "false");
       });
       betDirty = true; refreshAgainBtn();
-      // la selección se reinterpreta con el tipo nuevo desde la primera casilla tocada;
-      // se conserva el ancla: se busca la casilla del primer número actual
-      if (state.selection.length) {
-        var anchor = state.selection[0], r = 0, c = 0;
-        for (var rr = 0; rr < 4; rr++) { var cc = BOARD_ROWS[rr].indexOf(anchor); if (cc >= 0) { r = rr; c = cc; break; } }
+      // la selección se reinterpreta con el tipo nuevo DESDE EL ANCLA
+      // GUARDADA — la celda que el jugador tocó, que es la única
+      // fuente (v15). Antes se re-anclaba en selection[0] (el primer
+      // número del conjunto anterior, p. ej. la esquina lejana del
+      // bloque Bajando): al cambiar de pestaña la jugada «saltaba» a
+      // una casilla que el jugador nunca tocó.
+      if (state.selection.length && state.anchor) {
+        var r = 0, c = 0;
+        for (var rr = 0; rr < 4; rr++) { var cc = BOARD_ROWS[rr].indexOf(state.anchor); if (cc >= 0) { r = rr; c = cc; break; } }
         var sel = selectionFor(r, c);
         state.selection = sel.nums; state.selDesc = sel.desc;
         // El globo también se re-anuncia con el modo nuevo: sin esto se
         // quedaba con el texto del modo anterior y contaba otra historia
         // que las celdas y la línea de jugada (el «intercambio» que vio
         // René: pestaña en Bajando y el globo diciendo «cuarta»).
-        say("Vas " + sel.desc + "… escoge el monto y dale ¡A CORRER!", anchor);
+        say("Vas " + sel.desc + "… escoge el monto y dale ¡A CORRER!", state.anchor);
       }
       if (state.amount > TYPES[state.type].max) state.amount = TYPES[state.type].max;
       refreshBoardSel(); syncChips(); updateJugada(false);
       snd("tac");
     });
   });
-
-  /* ───────── MODO COMPACTO (horizontal aplastado) ─────────
-     Landscape con alto útil < 340 px (el Safari de René con las
-     barras visibles deja ≈844×274): la caseta integrada no cabe
-     ahí sin cortarse, así que la presentación cambia a compacta —
-     la pintura (los 1080 superiores de la etapa, sin la banda del
-     mostrador) se escala al alto disponible, a la izquierda, y los
-     MISMOS controles de la caseta se mudan a una columna de madera
-     a la derecha: pizarrita, cuadernito y el mostrador completo
-     (letreros, placa, tiza y fichas), re-acomodados por el CSS de
-     body.compact-view. Son los mismos elementos y la misma lógica
-     — nada se duplica — y al salir del modo cada pieza vuelve a su
-     sitio exacto en la etapa. Ningún estado vive en la
-     presentación: apuesta, saldo y una carrera en curso atraviesan
-     la mudanza intactos. El landscape limpio (390/430 de alto) NO
-     dispara el modo, y fuera de él la máquina de orientación no
-     cambia en nada. */
-  var compactOn = false;
-  var compactHome = null;   // [{el, parent, next}] de cada pieza mudada
-  function isSquishedLandscape() {
-    return isLandscapeViewport() && viewportSize().h < 340;
-  }
-  function enterCompact() {
-    var pieces = [$("chalkboard"), $("notebook"), $("counterBoard"), $("noteSheet"),
-                  $("btnSound"), $("btnSkip")];
-    compactHome = pieces.map(function (el) {
-      return { el: el, parent: el.parentNode, next: el.nextSibling };
-    });
-    var col = $("compactCol");
-    col.appendChild($("chalkboard"));
-    $("chalkboard").appendChild($("btnSound"));   // el sonido vive en la pizarrita en este modo
-    col.appendChild($("notebook"));
-    col.appendChild($("counterBoard"));
-    col.appendChild($("btnSkip"));                // ⏩ Definición: botón ancho en la columna
-    document.body.appendChild($("noteSheet"));   // la hoja se abre sobre la pintura
-    compactOn = true;
-    document.body.classList.add("compact-view");
-    if (!jugadaIsErr) updateJugada(false);   // la tiza se reescribe en su fórmula corta
-  }
-  function exitCompact() {
-    if (compactHome) {
-      // en orden inverso a la mudanza: cada pieza vuelve ANTES de
-      // su hermano original, que para entonces ya está en su sitio
-      compactHome.slice().reverse().forEach(function (rec) {
-        if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(rec.el, rec.next);
-        else rec.parent.appendChild(rec.el);
-      });
-    }
-    compactHome = null;
-    compactOn = false;
-    document.body.classList.remove("compact-view");
-    if (!jugadaIsErr) updateJugada(false);   // la tiza vuelve a su forma completa
-  }
 
   /* ───────── orientación: el juego SOLO existe en landscape ──
      ESPECIFICACIÓN FINAL DE RENÉ (2026-12-28): «cuando abra el
@@ -2026,8 +1838,17 @@ function judgeFinals(finals) {
          vista girada CANÓNICA, su favorita), directa y en silencio;
          la dirección respeta screen.orientation.angle (180° =
          rot-neg, el teléfono al revés).
-       · landscape limpio → nativo a marco completo.
-       · landscape aplastado (<340 px) → el modo compacto jugable.
+       · landscape → nativo a marco completo.
+     Y su AMPLIACIÓN del mismo día (v15): «Quiero que no cambie
+     de landscape a portrait. Quiero que se quede siempre en
+     landscape, jugarlo únicamente de esa manera.» Hay UNA SOLA
+     presentación — la escena integrada de 1920×1248 tal cual —
+     en TODA configuración: el antiguo modo compacto (columna
+     lateral para el horizontal aplastado) SALIÓ del código, no
+     quedó escondido; en un viewport bajito la misma escena se
+     escala a marco completo y nada se re-compone. Girar el
+     teléfono a mitad de apuesta o de carrera no muda ni una
+     pieza: la escena es la misma, solo cambia el marco físico.
      La CSS de la vista girada vive solo en el media query
      portrait, así que al llegar el landscape real la rotación se
      desmonta sola en el mismo instante — nunca hay doble
@@ -2079,12 +1900,9 @@ function judgeFinals(finals) {
     requestAnimationFrame(function () { fitStage(); setTimeout(fitStage, 80); });
   }
   function syncOrientation() {
-    // El modo compacto se decide primero: mudar los controles a la
-    // columna (o devolverlos a la etapa) cambia el ancho útil de
-    // la escena, y fitStage lo tiene en cuenta.
-    var flat = isSquishedLandscape();
-    if (flat && !compactOn) enterCompact();
-    else if (!flat && compactOn) exitCompact();
+    // UNA SOLA presentación (v15): no hay modo que decidir — el
+    // viewport manda solo sobre el marco (girada en portrait,
+    // nativa en landscape) y la escena nunca se re-compone.
     if (isLandscapeViewport()) {
       // Landscape real: fuera la vista girada; la etapa queda
       // derecha, a marco completo, en el layout nativo.
@@ -2133,26 +1951,6 @@ function judgeFinals(finals) {
   function fitStage() {
     var vp = viewportSize();
     var game = $("game");
-    var col = $("compactCol");
-    if (document.body.classList.contains("compact-view")) {
-      // La caja entera se fija al viewport medido y la columna a
-      // su ancho de diseño (min(348px, 41.5% del viewport), el
-      // mismo de su regla CSS, pero calculado de la medida JS).
-      game.style.width = vp.w + "px";
-      game.style.height = vp.h + "px";
-      var colW = Math.min(348, Math.round(vp.w * 0.415));
-      col.style.width = colW + "px";
-      col.style.height = vp.h + "px";
-      // Solo la pintura (1920×1080): se escala al alto disponible y
-      // queda arriba a la izquierda; la banda del mostrador sale
-      // del marco — sus controles viven en la columna — y la
-      // tarjeta de la escena la recorta.
-      var s2 = Math.min((vp.w - colW) / 1920, vp.h / 1080);
-      $("stage").style.transform = "scale(" + s2 + ")";
-      return;
-    }
-    col.style.width = "";
-    col.style.height = "";
     if (document.body.classList.contains("rot-view")) {
       // La caja girada es el viewport cruzado, en px medidos: el
       // CSS la propone con 100dvh/100vw y el JS la fija con la
@@ -2224,11 +2022,12 @@ function judgeFinals(finals) {
 
   // ganchos de prueba (no visibles): permiten conducir una carrera en QA
   window.__picaV2 = { state: state, horsePos: horsePos, placeCaballo: placeCaballo,
+                      horseGeom: horseGeom,
                       selectionFor: selectionFor, judgeFinals: judgeFinals,
                       judgeAsync: judgeAsync, perf: perf, confetti: confetti,
                       renderRace: renderRace,
                       deviceAngle: deviceAngle, syncOrientation: syncOrientation,
-                      enterRotView: enterRotView, isSquishedLandscape: isSquishedLandscape };
+                      enterRotView: enterRotView };
 })();
 
 </script>
