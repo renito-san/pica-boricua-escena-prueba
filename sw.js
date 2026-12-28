@@ -1,46 +1,36 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v11 fuerza el refresco tras el MODO COMPACTO: en el
-// horizontal aplastado (landscape con alto útil < 340 px, el Safari
-// con las barras visibles) la pintura se escala al alto disponible
-// a la izquierda y los mismos controles de la caseta se mudan a
-// una columna de madera a la derecha — jugable completo en ese
-// tamaño. La v10 había forzado el refresco tras la corrección de PANTALLA
-// COMPLETA: en portrait la vista girada entra automática al abrir y
-// llena el viewport, sin puerta de por medio (la puerta queda como
-// «vista normal»). La v9 había forzado otro refresco tras la
-// INTEGRACIÓN a la escena:
-// desaparece el panel lateral y todos los controles viven dentro de
-// la caseta (letreros de madera, fichas de dominó, placa de correr,
-// pizarrita del saldo y cuadernito). La v8 había forzado otro
-// refresco tras la corrección de cuarta/bajando
-// (el globo se re-anuncia al cambiar de pestaña y el bloque Bajando se
-// ancla hacia el centro del tablero). La v7 ya había forzado otro
-// refresco tras la corrección de orientación v6:
-// las NAVEGACIONES pasan a network-first (la página siempre se pide a
-// la red primero; la caché solo responde sin conexión), para que
-// ninguna copia vieja del index se sirva habiendo red. Los assets
-// siguen cache-first. La escena, el caballito y la imagen de la puerta
-// son archivos .webp separados del repo, cacheados por su lado.
-// Los binarios que el repo no trae (iconos, logo y los WAV del motor
-// PicaSnd) se sirven desde https://picaboricua.com/ — archivos
-// idénticos, con CORS abierto — y se cachean bajo las URLs locales
-// para que el juego suene completo también sin conexión. La caché es
-// propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v11";
+// La caché v12 fuerza el refresco tras el PAQUETE DE ARREGLOS de la
+// auditoría 2026-12-28: la carrera se dibuja en un canvas (la capa
+// DOM no sostenía los frames), el juez corre en un Worker con su
+// veredicto reutilizado (fuera el congelamiento al correr), el
+// crucero se rebalanceó a 7.5 s con la definición intacta, settle
+// e hitstop en las paradas, celebración por múltiplo con conteo
+// del premio, y la orientación quedó SOLO en landscape (sin
+// puerta ni aviso: portrait auto-rota a la vista girada canónica).
+// CAMBIO DE INSTALACIÓN (punto 11 de la auditoría): el install ya
+// NO espera los fetches cross-origin a picaboricua.com — solo
+// precarga los assets locales y activa; los binarios de producción
+// se cachean en segundo plano tras la activación, sin bloquearla,
+// y el manejador fetch los sigue sirviendo al vuelo si aún no
+// están guardados. puerta.webp sale de la precarga (la puerta ya
+// no existe) y logo.webp también (se carga diferido, solo en la
+// primera visita, y se cachea al vuelo cuando se pide).
+// Las NAVEGACIONES van network-first (la página siempre se pide a
+// la red primero; la caché solo responde sin conexión) y los
+// assets cache-first. La caché es propia de este origen.
+const CACHE_NAME = "pica-escena-prototipo-v12";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./escena.webp",
-  "./caballo.webp",
-  "./puerta.webp"
+  "./caballo.webp"
 ];
 const PROD_ASSETS = [
   "icon-192.png",
   "icon-512.png",
   "apple-touch-icon.png",
-  "logo.webp",
   "sonidos/manigueta.wav",
   "sonidos/tac.wav",
   "sonidos/moneda.wav",
@@ -51,19 +41,9 @@ const PROD_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await cache.addAll(LOCAL_ASSETS);
-      // Cada binario de producción se guarda bajo SU URL local: el motor
-      // pide "sonidos/tac.wav" y la caché responde sin tocar la red.
-      for (const path of PROD_ASSETS) {
-        try {
-          const resp = await fetch(PROD + path);
-          if (resp && resp.ok) {
-            await cache.put(new URL(path, self.registration.scope).toString(), resp);
-          }
-        } catch (e) { /* sin red en la instalación: se servirá al vuelo */ }
-      }
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(LOCAL_ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -73,6 +53,19 @@ self.addEventListener("activate", (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+  // Segundo plano, SIN bloquear la activación: cada binario de
+  // producción se guarda bajo SU URL local (el motor pide
+  // "sonidos/tac.wav" y la caché responde sin tocar la red). Si un
+  // fetch falla, el manejador fetch lo sirve al vuelo como siempre.
+  caches.open(CACHE_NAME).then((cache) => {
+    PROD_ASSETS.forEach((path) => {
+      fetch(PROD + path).then((resp) => {
+        if (resp && resp.ok) {
+          return cache.put(new URL(path, self.registration.scope).toString(), resp);
+        }
+      }).catch(() => {});
+    });
+  }).catch(() => {});
 });
 
 self.addEventListener("fetch", (event) => {
