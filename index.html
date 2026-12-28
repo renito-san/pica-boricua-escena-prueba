@@ -398,6 +398,150 @@
     body.rot-view.rot-neg .game{ transform:rotate(-90deg) translateX(-100%); }
   }
 
+  /* ════════ MODO COMPACTO — horizontal aplastado (< 340 px) ════
+     Landscape con alto útil < 340 px (el Safari de René con las
+     barras visibles: ≈844×274): la caseta integrada no cabe ahí sin
+     cortarse, así que la presentación cambia — la pintura (los 1080
+     superiores de la etapa, SIN la banda del mostrador) se escala
+     al alto disponible y queda a la izquierda, y a la derecha una
+     columna de madera recibe TODOS los controles. Son los MISMOS
+     elementos del juego: el JS los muda a #compactCol al entrar al
+     modo y los devuelve a su sitio exacto en la etapa al salir —
+     misma lógica, mismos estados, nada duplicado. La clase
+     body.compact-view la pone y la quita el JS (syncOrientation);
+     ninguna regla de este modo vive en un media query. */
+  #compactCol{ display:none; }
+  body.compact-view #compactCol{
+    display:flex; flex-direction:column; gap:4px;
+    width:min(348px,41.5vw); flex:none; height:100dvh; overflow:hidden;
+    padding:5px 8px;
+    background:linear-gradient(180deg,#5d3513,#3c220a);
+    border-left:6px solid #96662f;
+    box-shadow:inset 0 3px 0 rgba(255,220,150,.3);
+  }
+  /* la pintura sola, arriba a la izquierda; la banda del mostrador
+     queda fuera del marco y la tarjeta la recorta */
+  body.compact-view .scene-card{ align-items:flex-start; justify-content:flex-start; }
+  body.compact-view .stage{ transform-origin:top left; }
+  /* los botones de sonido/ayuda de la pintura se apagan en este
+     modo: la ayuda vive en la hoja del cuaderno, en la columna */
+  body.compact-view .topbtns{ display:none; }
+
+  /* la pizarrita, en versión de una franja */
+  body.compact-view #chalkboard{
+    position:relative; left:auto; top:auto; width:100%; z-index:auto;
+    border-width:5px; border-radius:7px; padding:3px 12px 4px; text-align:left;
+    display:flex; align-items:center; column-gap:12px;
+    box-shadow:0 5px 10px rgba(0,0,0,.4), inset 0 0 18px rgba(0,0,0,.55);
+  }
+  body.compact-view #chalkboard::before,body.compact-view #chalkboard::after{ display:none; }
+  body.compact-view #chalkboard .cb-lab{ font-size:12px; letter-spacing:.2em; margin-left:0; }
+  body.compact-view #saldoVal{ font-size:20px; line-height:1.1; }
+  body.compact-view #ptsLine{ font-size:11.5px; line-height:1.15; flex:1; text-align:right; }
+
+  /* el cuadernito, como una tira de papel bajo la pizarrita */
+  body.compact-view #notebook{
+    position:relative; left:auto; top:auto; width:100%; height:auto; z-index:auto;
+    transform:none; padding:3px 12px 4px; border-left-width:10px; border-radius:5px 9px 9px 5px;
+    box-shadow:0 4px 8px rgba(0,0,0,.4);
+  }
+  body.compact-view #notebook .nb-t{ display:inline; font-size:13.5px; }
+  body.compact-view #notebook .nb-s{ display:inline; font-size:11.5px; margin:0 0 0 8px; }
+  body.compact-view #noteBadge{
+    left:auto; right:6px; bottom:auto; top:-11px; width:auto;
+    font-size:12px; padding:2px 9px;
+  }
+
+  /* el mostrador entero se re-acomoda en rejilla dentro de la
+     columna: letreros 2×2 a la izquierda, las fichas en rejilla
+     2×4 a la derecha, la placa bajo los letreros y la tiza al pie.
+     .signs-row se disuelve (display:contents) para que letreros y
+     placa sean piezas directas de la rejilla del mostrador. */
+  body.compact-view #counterBoard{
+    position:relative; left:auto; right:auto; top:auto; height:auto; z-index:auto;
+    flex:1 1 auto; padding:6px 8px;
+    display:grid; column-gap:6px; row-gap:4px;
+    grid-template-columns:repeat(6,1fr);
+    grid-template-rows:auto auto 1fr auto;
+    grid-template-areas:
+      "s1 s1 s2 s2 chips chips"
+      "s3 s3 s4 s4 chips chips"
+      "placa placa placa placa chips chips"
+      "strip strip strip strip strip strip";
+    border-top-width:5px; border-radius:9px;
+    box-shadow:inset 0 3px 0 rgba(255,220,150,.3);
+  }
+  body.compact-view .signs-row{ display:contents; }
+  body.compact-view .sign[data-type="numero"]{ grid-area:s1; }
+  body.compact-view .sign[data-type="linea"]{ grid-area:s2; }
+  body.compact-view .sign[data-type="cuarta"]{ grid-area:s3; }
+  body.compact-view .sign[data-type="bajando"]{ grid-area:s4; }
+  body.compact-view #btnCorrer{ grid-area:placa; }
+  body.compact-view #chips{ grid-area:chips; }
+  body.compact-view .chalk-strip{ grid-area:strip; }
+  body.compact-view .sign{
+    padding:3px; border-width:2px; border-radius:8px; overflow:hidden;
+  }
+  body.compact-view .sign .tl{ font-size:13.5px; line-height:1.08; letter-spacing:0; white-space:nowrap; }
+  body.compact-view .sign .tm{
+    font-size:9px; margin-top:1px; line-height:1.1;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  body.compact-view .sign::before,body.compact-view .sign::after{ width:7px; height:7px; top:5px; }
+  body.compact-view .sign::before{ left:6px; }
+  body.compact-view .sign::after{ right:6px; }
+  body.compact-view .placa{
+    flex:none; font-size:18px; letter-spacing:0; padding:4px 0 5px;
+    border-width:3px; border-radius:10px;
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.35), inset 0 -8px 12px rgba(0,0,0,.3), 0 5px 0 #6d0f08, 0 8px 12px rgba(0,0,0,.4);
+  }
+  body.compact-view .placa.ready{
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.4), inset 0 -8px 12px rgba(0,0,0,.28), 0 5px 0 #6d0f08,
+               0 0 26px rgba(255,72,50,.55), 0 8px 12px rgba(0,0,0,.4);
+  }
+  body.compact-view .chalk-strip{
+    margin-top:0; height:24px; padding:0 10px; gap:10px; border-radius:6px;
+  }
+  body.compact-view .chalk-strip .monto-lab{ font-size:11px; }
+  body.compact-view #montoVal{ font-size:15px; }
+  body.compact-view #jugadaLine{ font-size:13px; text-align:left; }
+  body.compact-view .chips-row{
+    display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:5px;
+    margin-top:0; height:auto;
+  }
+  body.compact-view .domino-chip{
+    padding:2px 0 3px; border-width:2px; border-radius:8px; gap:0;
+  }
+  body.compact-view .domino-chip .cv{ font-size:15.5px; }
+  body.compact-view .domino-chip .cp{ display:none; }
+  /* sin la extensión del blanco hacia arriba: en la rejilla
+     compacta la ficha de arriba es otra ficha, no la tiza */
+  body.compact-view .domino-chip::after{ content:none; }
+  body.compact-view .domino-chip.active{ transform:translateY(-4px); }
+
+  /* la hoja del cuaderno, abierta SOBRE la pintura en este modo:
+     el JS la muda al body y aquí se presenta como hoja fija */
+  body.compact-view #noteSheet{
+    position:fixed; left:8px; right:8px; top:8px; bottom:8px; width:auto; z-index:46;
+    transform:none; padding:12px 16px 12px 58px; overflow-y:auto;
+  }
+  body.compact-view #noteSheet .ns-title{ font-size:18px; }
+  body.compact-view #noteClose{ width:38px; height:38px; font-size:20px; border-width:2px; }
+  /* las columnas se encogen y ruedan POR DENTRO: el título, el pie
+     y el botón «Seguir jugando» quedan siempre a la vista */
+  body.compact-view #noteSheet .ns-cols{ gap:18px; margin-top:4px; flex:1 1 auto; min-height:0; }
+  body.compact-view #noteSheet .ns-col-main,body.compact-view #noteSheet .ns-col-hist{ overflow-y:auto; min-height:0; }
+  body.compact-view #resultPanel{ font-size:15.5px; line-height:1.4; }
+  body.compact-view #resultPanel .rw{ font-size:19px; }
+  body.compact-view .btn-again{ font-size:14.5px; padding:8px; margin-top:8px; border-width:2px; }
+  body.compact-view #noteSheet .hist{ font-size:13.5px; line-height:1.4; }
+  body.compact-view #noteSheet .hist h4,body.compact-view #noteSheet details.note summary{ font-size:12px; margin-bottom:4px; }
+  body.compact-view #noteSheet #histRows{ max-height:none; }
+  body.compact-view #noteSheet .ns-foot{ gap:18px; margin-top:8px; }
+  body.compact-view #noteSheet details.note{ font-size:13px; line-height:1.4; }
+  body.compact-view #noteSheet details.help{ font-size:13.5px; line-height:1.45; }
+  body.compact-view #noteDone{ font-size:15px; padding:8px; margin-top:10px; box-shadow:0 4px 0 #052a16; }
+
   /* ════════ velo de bienvenida ════════ */
   #veil{
     position:fixed; inset:0; z-index:70; background:rgba(3,24,12,.9);
@@ -526,6 +670,12 @@
         </div>
       </div>
     </section>
+
+    <!-- Columna del MODO COMPACTO (horizontal aplastado): nace vacía.
+         Al entrar al modo, el JS muda aquí los mismos controles de
+         la caseta (pizarrita, cuadernito y el mostrador completo) y
+         los devuelve a la etapa al salir. Nada se duplica. -->
+    <aside id="compactCol" aria-label="Controles de la caseta en modo compacto"></aside>
   </div>
 
   <div id="veil">
@@ -1426,6 +1576,54 @@ function judgeFinals(finals) {
     });
   });
 
+  /* ───────── MODO COMPACTO (horizontal aplastado) ─────────
+     Landscape con alto útil < 340 px (el Safari de René con las
+     barras visibles deja ≈844×274): la caseta integrada no cabe
+     ahí sin cortarse, así que la presentación cambia a compacta —
+     la pintura (los 1080 superiores de la etapa, sin la banda del
+     mostrador) se escala al alto disponible, a la izquierda, y los
+     MISMOS controles de la caseta se mudan a una columna de madera
+     a la derecha: pizarrita, cuadernito y el mostrador completo
+     (letreros, placa, tiza y fichas), re-acomodados por el CSS de
+     body.compact-view. Son los mismos elementos y la misma lógica
+     — nada se duplica — y al salir del modo cada pieza vuelve a su
+     sitio exacto en la etapa. Ningún estado vive en la
+     presentación: apuesta, saldo y una carrera en curso atraviesan
+     la mudanza intactos. El landscape limpio (390/430 de alto) NO
+     dispara el modo, y fuera de él la máquina de orientación no
+     cambia en nada. */
+  var compactOn = false;
+  var compactHome = null;   // [{el, parent, next}] de cada pieza mudada
+  function isSquishedLandscape() {
+    return isLandscapeViewport() && window.innerHeight < 340;
+  }
+  function enterCompact() {
+    var pieces = [$("chalkboard"), $("notebook"), $("counterBoard"), $("noteSheet")];
+    compactHome = pieces.map(function (el) {
+      return { el: el, parent: el.parentNode, next: el.nextSibling };
+    });
+    var col = $("compactCol");
+    col.appendChild($("chalkboard"));
+    col.appendChild($("notebook"));
+    col.appendChild($("counterBoard"));
+    document.body.appendChild($("noteSheet"));   // la hoja se abre sobre la pintura
+    compactOn = true;
+    document.body.classList.add("compact-view");
+  }
+  function exitCompact() {
+    if (compactHome) {
+      // en orden inverso a la mudanza: cada pieza vuelve ANTES de
+      // su hermano original, que para entonces ya está en su sitio
+      compactHome.slice().reverse().forEach(function (rec) {
+        if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(rec.el, rec.next);
+        else rec.parent.appendChild(rec.el);
+      });
+    }
+    compactHome = null;
+    compactOn = false;
+    document.body.classList.remove("compact-view");
+  }
+
   /* ───────── vista girada AUTOMÁTICA / puerta ─────────
      Manda la rotación del teléfono; la página nunca pelea con ella.
      Y lo que se ve LLENA la pantalla: en portrait la etapa entra
@@ -1468,6 +1666,12 @@ function judgeFinals(finals) {
     requestAnimationFrame(function () { fitStage(); setTimeout(fitStage, 80); });
   }
   function syncOrientation() {
+    // El modo compacto se decide primero: mudar los controles a la
+    // columna (o devolverlos a la etapa) cambia el ancho útil de
+    // la escena, y fitStage lo tiene en cuenta.
+    var flat = isSquishedLandscape();
+    if (flat && !compactOn) enterCompact();
+    else if (!flat && compactOn) exitCompact();
     if (isLandscapeViewport()) {
       // Landscape real (primario o secundario): fuera la vista
       // girada, la etapa queda derecha, a marco completo, en el
@@ -1518,6 +1722,16 @@ function judgeFinals(finals) {
      escala para llenar el marco; ya no hay tarjeta lateral que
      restar — la escena es todo el ancho. */
   function fitStage() {
+    if (document.body.classList.contains("compact-view")) {
+      // Solo la pintura (1920×1080): se escala al alto disponible y
+      // queda arriba a la izquierda; la banda del mostrador sale
+      // del marco — sus controles viven en la columna — y la
+      // tarjeta de la escena la recorta.
+      var sc = $("sceneCard");
+      var s2 = Math.min(sc.clientWidth / 1920, sc.clientHeight / 1080);
+      $("stage").style.transform = "scale(" + s2 + ")";
+      return;
+    }
     var game = $("game");
     var s = Math.min(game.clientWidth / 1920, game.clientHeight / 1248);
     $("stage").style.transform = "scale(" + s + ")";
@@ -1552,7 +1766,7 @@ function judgeFinals(finals) {
   window.__picaV2 = { state: state, horsePos: horsePos, placeCaballo: placeCaballo,
                       selectionFor: selectionFor, judgeFinals: judgeFinals,
                       deviceAngle: deviceAngle, syncOrientation: syncOrientation,
-                      enterRotView: enterRotView };
+                      enterRotView: enterRotView, isSquishedLandscape: isSquishedLandscape };
 })();
 
 </script>

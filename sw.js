@@ -1,5 +1,10 @@
 // Pica Boricua — PROTOTIPO DE ESCENA v2 · service worker de la copia de prueba.
-// La caché v10 fuerza el refresco tras la corrección de PANTALLA
+// La caché v11 fuerza el refresco tras el MODO COMPACTO: en el
+// horizontal aplastado (landscape con alto útil < 340 px, el Safari
+// con las barras visibles) la pintura se escala al alto disponible
+// a la izquierda y los mismos controles de la caseta se mudan a
+// una columna de madera a la derecha — jugable completo en ese
+// tamaño. La v10 había forzado el refresco tras la corrección de PANTALLA
 // COMPLETA: en portrait la vista girada entra automática al abrir y
 // llena el viewport, sin puerta de por medio (la puerta queda como
 // «vista normal»). La v9 había forzado otro refresco tras la
@@ -21,7 +26,7 @@
 // idénticos, con CORS abierto — y se cachean bajo las URLs locales
 // para que el juego suene completo también sin conexión. La caché es
 // propia de este origen.
-const CACHE_NAME = "pica-escena-prototipo-v10";
+const CACHE_NAME = "pica-escena-prototipo-v11";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
