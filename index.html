@@ -7,6 +7,17 @@
 <meta name="description" content="Prototipo jugable de la escena de la caseta de Pica Boricua: la carrera corre dentro de la escena y todos los controles viven en la caseta. Copia de prueba neutralizada.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#07331d">
+<!-- Full screen donde la plataforma lo permita (v20): el manifest
+     declara display:standalone y orientation:landscape, y estas
+     metas hacen que el icono de pantalla de inicio abra el juego
+     SIN barras del navegador en iOS (apple-mobile-web-app-capable)
+     y en Android (mobile-web-app-capable). Dentro de un navegador
+     las barras son del navegador: ahí manda el ajuste a la
+     ventana VISIBLE de fitStage(), que garantiza que nada de la
+     etapa quede jamás bajo una barra ni cortado. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="https://picaboricua.com/icon-192.png">
 <link rel="apple-touch-icon" href="https://picaboricua.com/apple-touch-icon.png">
 <style>
@@ -19,7 +30,11 @@
   body{
     margin:0; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; color:var(--crema);
     background:#04240f; overflow:hidden;
+    /* sin scroll ni rebote (v20): la página no se desliza nunca;
+       la hoja del cuaderno rueda por dentro, como siempre */
+    overscroll-behavior:none;
   }
+  html{ overscroll-behavior:none; }
   button{ font-family:inherit; }
 
   /* ════════ JUEGO: UNA SOLA COSA — la caseta a marco completo ════
@@ -33,12 +48,17 @@
      el frente del mostrador (madera) se extiende 168 px por debajo
      para darles sitio a los controles sin tapar ni una casilla. */
   /* height:100dvh es solo la aproximación de primer pintado: el JS
-     fija #game en px UNA VEZ al arrancar, desde la PANTALLA
-     física (screen por max/min — presentación fija de la v18).
-     Ninguna medida puede colgar de las unidades dvh/vw: en
-     WebViews empotrados quedan resueltas contra un viewport
-     inicial que ya no es el real (bug v13, etapa a ~2.5×) y en
-     el teléfono cambian con el cromo y con el giro. */
+     fija #game en px en cada ajuste, desde la VENTANA VISIBLE
+     medida (visualViewport con las guardas de la v13 — fitStage
+     en src-app.js). Ninguna medida puede colgar de las unidades
+     dvh/vw: en WebViews empotrados quedan resueltas contra un
+     viewport inicial que ya no es el real (bug v13, etapa a
+     ~2.5×). Y ninguna medida sale de la pantalla física (error
+     de la v18/v19): el cromo del navegador come ventana visible
+     y lo que se dimensiona contra la pantalla termina cortado
+     bajo las barras — la etapa se ajusta SIEMPRE dentro del
+     área visible real, centrada, y se re-ajusta cuando esta
+     cambia (giro, cromo que entra o sale). */
   .game{ display:flex; height:100dvh; width:100%; }
   .scene-card{
     flex:1 1 auto; min-width:0; position:relative; overflow:hidden;
@@ -76,9 +96,9 @@
      brazo y la manigueta con su rueda (hasta y≈693) — todo el
      sector donde él está DELANTE de la pista, como en la caseta
      real. La capa vive dentro del #zoomWrap, sobre el canvas:
-     escala idéntica en reposo, crucero y definición, en la
-     vista nativa y en la girada; el anillo del ganador y las
-     placas, que también van en el canvas, quedan tras él igual.
+     escala idéntica en reposo, crucero y definición, en toda
+     ventana; el anillo del ganador y las placas, que también
+     van en el canvas, quedan tras él igual.
      El borde que mira a la pista lleva un margen uniforme de
      3–5 px sobre el trazo. El trazo se verificó tramo a tramo
      con recortes ampliados de la webp (cara, cuello, hombro,
@@ -158,19 +178,24 @@
   }
   /* La pastilla del prototipo (v19): vivía en top:16 — a 16 px de
      etapa (≈5 px de pantalla) del borde superior de la etapa, que
-     en la vista girada es el borde derecho del teléfono. La v18
-     dimensiona desde la pantalla física, pero el viewport VISIBLE
-     del navegador dentro de la app es unos px más estrecho que la
-     pantalla y ese filo se comía la pastilla: en la grabación de
-     René se leía «PROTOTIPO · ES» y el resto quedaba fuera
-     (verificado fotograma a fotograma a tamaño completo). Ahora
-     cuelga a top:330 — 330 px de etapa (≈103 px de pantalla) de
-     margen real desde esa esquina — en la misma columna de la
-     derecha (right:22), por debajo de la pizarrita del saldo
-     (fondo medido en y=296; quedan 34 px de aire) y de los botones
-     ♪/? (fondo en y=228), sin cubrir el tablero (las celdas llegan
-     a x=1441; la pastilla empieza en x=1580), ni la pizarrita, ni
-     el anillo (x≤1202). Solo se mueve la pastilla: nada más cambia. */
+     en la vista girada de entonces era el borde derecho del
+     teléfono. La v18 dimensionaba desde la pantalla física, pero
+     el viewport VISIBLE del navegador dentro de la app es unos px
+     más estrecho que la pantalla y ese filo se comía la pastilla:
+     en la grabación de René se leía «PROTOTIPO · ES» y el resto
+     quedaba fuera (verificado fotograma a fotograma a tamaño
+     completo). En la v19 bajó a top:330 — margen real desde esa
+     esquina — en la misma columna de la derecha (right:22), por
+     debajo de la pizarrita del saldo (fondo medido en y=296;
+     quedan 34 px de aire) y de los botones ♪/? (fondo en y=228),
+     sin cubrir el tablero (las celdas llegan a x=1441; la
+     pastilla empieza en x=1580), ni la pizarrita, ni el anillo
+     (x≤1202). DESDE LA v20 la garantía es estructural: la etapa
+     ENTERA se ajusta dentro de la ventana visible (fitStage), así
+     que la pastilla — como cada elemento — queda dentro del área
+     visible en toda ventana, sin depender de márgenes medidos
+     contra una pantalla que el navegador no enseña completa.
+     La posición top:330/right:22 no cambia. */
   .proto-tag{
     position:absolute; right:22px; top:330px; background:rgba(4,30,15,.72); color:var(--oro);
     font-size:23px; font-weight:900; letter-spacing:.08em; padding:10px 19px; border-radius:999px;
@@ -399,25 +424,26 @@
     box-shadow:0 5px 0 #052a16;
   }
 
-  /* ════════ la vista girada: la ÚNICA presentación (v18) ════
-     ORDEN DE RENÉ (2026-12-28, sobre la v17): «Quiero permanecer
-     en la pantalla grande todo el tiempo — no se ponga pequeña
-     cuando viro el teléfono.» La presentación queda FIJA: la
-     vista girada grande (+90°, la de sus grabaciones) es la
-     única que existe, en toda orientación del teléfono. Esta
-     regla ya NO vive en un media query de portrait — aplica
-     SIEMPRE: no hay vista nativa de lado a la que salir, no hay
-     rot-neg (el teléfono al revés ve la misma presentación), y
-     girar el teléfono no suma ni cancela rotación alguna porque
-     el CSS no depende de la orientación y el JS no recalcula
-     nada al girar (la caja y la escala salen de la pantalla
-     física, una sola vez, en lockPresentation). Sin puerta, sin
-     aviso, sin botón de girar, sin pantalla intermedia. */
-  body.rot-view .game{
-    position:fixed; left:0; top:0; width:100dvh; height:100vw;
-    transform-origin:top left; z-index:50;
-    transform:rotate(90deg) translateY(-100%);
-  }
+  /* ════════ LA FORMA FINAL (v20): landscape nativo, siempre ════
+     ORDEN FINAL DE RENÉ (2026-12-28, anotando su captura de la
+     v18/v19): «Que el juego se vea en full screen en landscape
+     todo el tiempo. Que no haya ningún cambio para portrait ni
+     nada.» La vista girada MUERE: no queda en este CSS ni una
+     sola regla de rotación, ni clase rot-view/rot-neg, ni media
+     query de orientación. La etapa es landscape nativa y el
+     ajuste — contra la VENTANA VISIBLE, centrado en los dos
+     ejes — vive entero en el JS (fitStage en src-app.js):
+       · teléfono acostado → la etapa llena el área visible,
+         derecha, entera;
+       · teléfono vertical → la MISMA etapa landscape, pequeña
+         y acostada al centro (como un video landscape en un
+         teléfono vertical). Sin avisos, sin puertas, sin
+         textos de «gira el teléfono», sin pantalla intermedia.
+     Historia breve: v18 fijó la presentación girada desde la
+     pantalla física y el cromo la cortaba por abajo (fichas y
+     placa fuera, pastilla comida OTRA VEZ, y al girar la vista
+     terminaba al revés) — por eso la v20 ajusta contra lo
+     visible y no rota nada. */
 
   /* ════════ velo de bienvenida ════════ */
   #veil{
@@ -442,13 +468,16 @@
 </head>
 <body>
 
-  <!-- El juego SOLO existe en landscape (especificación de René,
-       2026-12-28): sin puerta, sin aviso, sin botón de girar y sin
-       pantalla intermedia. En portrait la etapa se auto-rota a
-       pantalla completa (la vista girada canónica) y en landscape
-       corre nativo. UNA SOLA presentación (ampliación v15): la
-       escena integrada es la misma en toda configuración — el
-       modo compacto salió del código, no quedó escondido. -->
+  <!-- El juego SOLO existe en landscape NATIVO (especificación
+       final de René, v20, 2026-12-28): sin rotación CSS, sin
+       puerta, sin aviso, sin botón de girar y sin pantalla
+       intermedia. La etapa landscape se ajusta a la ventana
+       visible y se centra: acostado llena la pantalla; vertical
+       queda la misma etapa acostada al centro, pequeña, sin
+       ningún texto de «gira el teléfono». UNA SOLA presentación
+       (ampliación v15): la escena integrada es la misma en toda
+       configuración — el modo compacto salió del código, no
+       quedó escondido. -->
 
   <div class="game" id="game">
     <section class="scene-card" id="sceneCard">
@@ -1884,52 +1913,57 @@ function judgeFinals(finals) {
     });
   });
 
-  /* ───────── presentación FIJA: pantalla grande, siempre ──
-     ORDEN DE RENÉ (v18, 2026-12-28, jugando la v17): «Quiero
-     permanecer en la pantalla grande todo el tiempo — no se
-     ponga pequeña cuando viro el teléfono.» En la v17 la
-     presentación se RECOMPONÍA con el viewport: portrait →
-     vista girada grande; landscape → la escena nativa a marco
-     completo del viewport VISIBLE — y el cromo del navegador
-     (Safari, el navegador dentro de la app) come alto visible
-     al virar, así que la etapa se ENCOGÍA (medido con sonda:
-     escala 0.3125 en vertical → 0.2196 en un landscape visible
-     de 844×274) y volvía a crecer al virar de vuelta.
-     DESDE LA v18 LA PRESENTACIÓN QUEDA FIJA — una sola, para
-     siempre:
-       · UN tamaño y UNA rotación: la vista girada grande de
-         siempre (+90°, la de sus grabaciones). No hay vista
-         nativa de lado, no hay rot-neg, no hay branches de
-         orientación en ninguna capa (ni en el JS ni en el CSS:
-         la regla de la vista girada ya no vive en un media
-         query de portrait — aplica siempre).
-       · La escala se calcula UNA VEZ, al cargar el script,
-         desde la PANTALLA FÍSICA completa: screen.width y
-         screen.height por max/min (el lado largo y el lado
-         corto) — NUNCA de visualViewport ni de innerWidth/
-         Height, que cambian con el cromo y con el giro. La
-         lección del bug v13 sigue en pie: ninguna medida
-         cuelga de unidades CSS de viewport (la caja #game se
-         fija en px, desde `screen`).
-       · NADA se recalcula al girar: no queda listener alguno
-         de resize/orientationchange/visualViewport/pageshow/
-         load que toque escala, caja ni rotación, ni pases
-         diferidos de re-verificación. Virar el teléfono no
-         achica ni recompone nada — la etapa conserva su
-         tamaño y su giro exactos (con el teléfono de lado la
-         imagen se ve de lado, como un juego con la orientación
-         bloqueada; al virar de vuelta está intacta, grande).
-         Apostar y correr a través de giros no pierde ni mueve
-         nada: nada cambia.
-       · Escritorio: solo si la pantalla es mucho mayor que
-         la etapa (lado largo ≥1920 y lado corto ≥1248 — la
-         etapa entera cabría a escala ≥1) la escala se topa al
-         ajuste del viewport del momento de arrancar. Ese caso
-         no es el del teléfono y el tope jamás se aplica en un
-         teléfono.
-     En el viewport vertical la etapa se ve completa como
-     siempre: llena el lado corto de la pantalla y su largo
-     corre por el lado largo. */
+  /* ───────── LA FORMA FINAL (v20): landscape nativo, ajuste
+     a la VENTANA VISIBLE ──
+     ORDEN FINAL DE RENÉ (2026-12-28, anotando su captura de la
+     v18/v19): «Que el juego se vea en full screen en landscape
+     todo el tiempo. Que no haya ningún cambio para portrait ni
+     nada.» Su captura lo decía todo: con la presentación fija
+     de la v18 (dimensionada desde la pantalla FÍSICA) el juego
+     quedaba muy abajo — espacio muerto arriba — y las fichas
+     de $30 y el ¡A CORRER! salían CORTADOS por la barra inferior
+     del navegador; la pastilla se cortó OTRA VEZ; y al girar el
+     teléfono la vista terminaba AL REVÉS. La vista girada
+     muere con la v19.
+     LA FORMA FINAL:
+       · UNA sola forma: la etapa 1920×1248 en landscape NATIVO.
+         Sin rotación CSS, sin ramas de orientación, sin clase
+         rot-view/rot-neg, sin modo portrait. En vertical NO hay
+         adaptación: la misma etapa landscape se ajusta al centro
+         de la ventana, pequeña y acostada (como un video
+         landscape en un teléfono vertical), SIN avisos, SIN
+         puertas, SIN textos de «gira el teléfono». Al acostar
+         el teléfono, llena el área visible, derecha.
+       · El ajuste es contra la VENTANA VISIBLE, nunca contra
+         la pantalla física: viewportSize() mide el área visible
+         real (visualViewport con las guardas de la v13 — por
+         eje manda la MENOR de inner/visualViewport: la etapa
+         jamás puede exceder la ventana visible ni quedar bajo
+         las barras del navegador) y fitStage() ajusta la etapa
+         DENTRO de ella: #game fijado en px a ese tamaño y la
+         etapa escalada a min(vw/1920, vh/1248), centrada en los
+         dos ejes por el flex de .scene-card. La página no tiene
+         scroll ni rebote (overflow:hidden + overscroll-behavior).
+       · El ajuste se REPITE cuando la ventana visible cambia:
+         resize, orientationchange, visualViewport.resize,
+         pageshow, load y pases diferidos tras la carga (el
+         patrón de la v13). Girar el teléfono o que el cromo
+         entre/salga re-ajusta la etapa a la nueva ventana — la
+         jugada, el saldo y la carrera no se tocan: solo cambia
+         la escala.
+       · Nada cortado JAMÁS, por construcción: la etapa ENTERA
+         cabe dentro del área visible, así que cada elemento —
+         fichas, placa, pastilla, globo, pizarrita, cuaderno —
+         queda dentro también. La lección de la v19 queda como
+         invariante: nada se mide contra la pantalla completa.
+       · Full screen donde la plataforma lo permita: el
+         manifest declara standalone + landscape y el head trae
+         las metas de pantalla de inicio (sin barras); dentro
+         de un navegador, al primer toque se pide fullscreen
+         por API donde exista (Android) con bloqueo de
+         orientación landscape tras él. En iOS dentro de un
+         navegador las barras son del navegador: ahí el ajuste
+         a la ventana visible es la garantía. */
   function viewportSize() {
     var w = window.innerWidth || 0, h = window.innerHeight || 0;
     var vv = window.visualViewport;
@@ -1939,27 +1973,50 @@ function judgeFinals(finals) {
     }
     return { w: w, h: h };
   }
-  function screenSize() {
-    var w = (window.screen && screen.width) || 0, h = (window.screen && screen.height) || 0;
-    if (!(w > 0 && h > 0)) { var vp = viewportSize(); w = vp.w; h = vp.h; }
-    return { long: Math.max(w, h), short: Math.min(w, h) };
-  }
-  var PRES = (function () {
-    var sc = screenSize();
-    var s = Math.min(sc.long / 1920, sc.short / 1248);
-    if (sc.long >= 1920 && sc.short >= 1248) {
-      var vp = viewportSize();
-      var cap = Math.min(Math.max(vp.w, vp.h) / 1920, Math.min(vp.w, vp.h) / 1248);
-      if (cap > 0) s = Math.min(s, cap);
-    }
-    return { long: sc.long, short: sc.short, scale: s };
-  })();
-  function lockPresentation() {
-    document.body.classList.add("rot-view");
+  /* Estado vivo del ajuste (las pruebas y las sondas lo leen por
+     __picaV2.presentation): se MUTA en cada fitStage, nunca se
+     sustituye el objeto. */
+  var PRES = { scale: 0, vw: 0, vh: 0 };
+  function fitStage() {
+    var vp = viewportSize();
+    if (!(vp.w > 0 && vp.h > 0)) return;
+    var s = Math.min(vp.w / 1920, vp.h / 1248);
     var game = $("game");
-    game.style.width = PRES.long + "px";
-    game.style.height = PRES.short + "px";
-    $("stage").style.transform = "scale(" + PRES.scale + ")";
+    game.style.width = vp.w + "px";
+    game.style.height = vp.h + "px";
+    $("stage").style.transform = "scale(" + s + ")";
+    PRES.scale = s; PRES.vw = vp.w; PRES.vh = vp.h;
+  }
+  /* Fullscreen al primer toque, donde la API exista (Android):
+     una sola vez, sin insistir si el navegador lo deniega, y con
+     el bloqueo a landscape que la API permite tras el fullscreen.
+     En iOS Safari/WKWebView no hay API para elementos: la llamada
+     simplemente no existe y no pasa nada.
+     SE PIDE EN EL EVENTO «click», NUNCA EN «pointerdown»: pedirlo
+     al bajar el dedo cambia la ventana (el fullscreen re-ajusta
+     la etapa) ENTRE el pointerdown y el click, y el click del
+     propio toque que lo pidió aterriza en otra parte — cazado
+     por test-concordancia (2026-12-28): pointerdown sobre el
+     letrero y el click entregado a <html>; la jugada se quedaba
+     en el tipo anterior. En «click» el toque ya completó su
+     entrega y el re-ajuste solo afecta a los toques siguientes. */
+  var fsAsked = false;
+  function askFullscreen() {
+    if (fsAsked) return;
+    fsAsked = true;
+    try {
+      var el = document.documentElement;
+      if (document.fullscreenElement || !el.requestFullscreen) return;
+      var p = null;
+      try { p = el.requestFullscreen({ navigationUI: "hide" }); }
+      catch (e) { try { p = el.requestFullscreen(); } catch (e2) {} }
+      if (p && p.catch) p.catch(function () {});
+      if (window.screen && screen.orientation && screen.orientation.lock) {
+        var lp = null;
+        try { lp = screen.orientation.lock("landscape"); } catch (e3) {}
+        if (lp && lp.catch) lp.catch(function () {});
+      }
+    } catch (e) {}
   }
 
   $("btnHelpTop").addEventListener("click", function () {
@@ -1977,10 +2034,10 @@ function judgeFinals(finals) {
   $("noteDone").addEventListener("click", closeSheet);
 
   /* ───────── el ajuste de la etapa vive arriba ─────────
-     Desde la v18 no hay fitStage que recalcular: la caja y la
-     escala se fijan UNA vez al arrancar en lockPresentation()
-     (desde la pantalla física) y ningún evento las vuelve a
-     tocar. */
+     fitStage() (sobre estas líneas) ajusta la etapa a la
+     ventana visible al arrancar y en cada cambio de ventana:
+     resize, orientationchange, visualViewport.resize,
+     pageshow y load, más pases diferidos tras la carga. */
 
   /* ───────── arranque ───────── */
   load();
@@ -1992,7 +2049,20 @@ function judgeFinals(finals) {
   buildChips();
   renderBalance(); renderStatsLine(); renderHistory();
   updateJugada(false);
-  lockPresentation();   // la presentación fija entra al abrir — una sola vez, y no se vuelve a tocar
+  fitStage();   // la forma final entra al abrir: etapa landscape ajustada a la ventana visible
+  // …y se re-ajusta cada vez que la ventana visible cambia
+  // (giro del teléfono, cromo que entra o sale, barras que se
+  // pliegan): la etapa vuelve a caber ENTERA dentro del área
+  // visible nueva, centrada — la jugada no se toca.
+  window.addEventListener("resize", fitStage);
+  window.addEventListener("orientationchange", fitStage);
+  window.addEventListener("pageshow", fitStage);
+  window.addEventListener("load", fitStage);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fitStage);
+  [150, 450, 1000].forEach(function (ms) { setTimeout(fitStage, ms); });
+  // fullscreen al primer toque, donde la API lo permita (una
+  // vez, y en el evento «click» — ver askFullscreen)
+  document.addEventListener("click", askFullscreen, { once: true });
   var veil = $("veil");
   try {
     if (localStorage.getItem(WELCOME_KEY)) veil.hidden = true;
@@ -2018,7 +2088,7 @@ function judgeFinals(finals) {
                       selectionFor: selectionFor, judgeFinals: judgeFinals,
                       judgeAsync: judgeAsync, perf: perf, confetti: confetti,
                       renderRace: renderRace,
-                      presentation: PRES, lockPresentation: lockPresentation };
+                      presentation: PRES, fitStage: fitStage };
 })();
 
 </script>

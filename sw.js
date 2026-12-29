@@ -81,8 +81,26 @@
 // cubrir tablero, pizarrita ni anillo. Nada más cambia: la
 // presentación fija, el juez, la oclusión, el riel y los
 // nombres quedan byte a byte como estaban.
+// La v20 fuerza el refresco tras la FORMA FINAL de René
+// (2026-12-28, anotando su captura de la v18/v19): «Que el
+// juego se vea en full screen en landscape todo el tiempo.
+// Que no haya ningún cambio para portrait ni nada.» La vista
+// girada MUERE y con ella la presentación fija desde la
+// pantalla física — que dejaba el juego muy abajo, con las
+// fichas de $30 y el ¡A CORRER! cortados por la barra del
+// navegador, la pastilla comida otra vez y la vista al revés
+// al girar. La etapa queda landscape NATIVA, sin rotación
+// CSS ni ramas de orientación, ajustada por fitStage()
+// contra la VENTANA VISIBLE (visualViewport con las guardas
+// de la v13) y centrada en los dos ejes, con re-ajuste al
+// girar y al moverse el cromo: acostado llena el área
+// visible; vertical queda la misma etapa acostada al centro,
+// sin avisos ni puertas. Fullscreen al primer toque donde la
+// API exista y metas de standalone para el icono de pantalla
+// de inicio. El juez, el riel, la oclusión y los nombres no
+// cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v19";
+const CACHE_NAME = "pica-escena-prototipo-v20";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
