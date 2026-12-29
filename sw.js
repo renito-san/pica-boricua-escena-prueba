@@ -99,8 +99,24 @@
 // API exista y metas de standalone para el icono de pantalla
 // de inicio. El juez, el riel, la oclusión y los nombres no
 // cambian.
+// La v21 fuerza el refresco tras el ARREGLO DEL PARPADEO
+// NEGRO al salir de la definición (René, 2026-12-28,
+// grabación de la v20 medida fotograma a fotograma: la
+// etapa en negro ~0.8 s antes de volver a la vista ancha).
+// La causa: el zoom era una transition CSS sobre #zoomWrap;
+// al salir, el bucle de dibujo ya había parado y la
+// transición animaba una capa estática y gigante cuyo
+// raster el WebView del teléfono descartaba a mitad de
+// camino — hasta el re-raster se veía el fondo #000 de
+// .stage. El zoom ahora lo conduce el propio bucle de
+// dibujo en las dos direcciones (transform en línea por
+// frame, misma duración y curva), con el canvas
+// repintándose durante toda la salida y la capa residente
+// (will-change): las condiciones de la entrada, que nunca
+// parpadeó. La forma v20, el juez, el riel, la oclusión y
+// los nombres no cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v20";
+const CACHE_NAME = "pica-escena-prototipo-v21";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

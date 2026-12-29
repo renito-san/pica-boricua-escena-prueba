@@ -76,7 +76,25 @@
     position:absolute; left:0; top:0; width:1920px; height:1080px; display:block;
     background-image:url("escena.webp"); background-size:1920px 1080px; background-repeat:no-repeat;
   }
-  .zoomwrap{ position:absolute; left:0; top:0; width:1920px; height:1080px; transition:transform 1.35s ease-in-out; transform-origin:970px 498px; }
+  /* El zoom de la definición lo conduce el BUCLE DE DIBUJO desde
+     la v21 (zoomTo/zoomStep/zoomOutStart en src-app.js): el
+     transform se actualiza en línea en cada frame, con la misma
+     duración (1.35 s) y la misma curva (ease-in-out) de antes.
+     FUERA la transition CSS: al salir de la definición animaba
+     una capa ESTÁTICA y gigante (el canvas ya no se repintaba:
+     el bucle paró ~0.9 s antes) y el WebView del teléfono
+     descartaba su raster a mitad de transición — hasta que el
+     re-raster llegaba (~0.8 s) se veía el fondo de .stage, que
+     es #000 sobre la zona de la escena: el parpadeo negro de la
+     grabación de René (2026-12-28). Al entrar nunca pasó: el
+     canvas se repinta en cada frame y la capa nunca se suelta.
+     La salida ahora pinta en las MISMAS condiciones que la
+     entrada. will-change mantiene la capa residente (sin
+     creación/destrucción alrededor de la animación) y la regla
+     .zoomed queda como el estado final declarativo: el estilo
+     en línea manda durante la animación y al completarla vale
+     exactamente lo mismo. */
+  .zoomwrap{ position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:970px 498px; will-change:transform; }
   .zoomwrap.zoomed{ transform:scale(2.02); }
   /* La oclusión del piquero, RECONSTRUIDA en la v17 sobre la
      pintura EN JUEGO (escena.webp — verificada idéntica y alineada
@@ -1450,6 +1468,97 @@ function judgeFinals(finals) {
     }).join("");
   }
 
+  /* ───────── el zoom de la definición, conducido por el bucle ──
+     V21 — EL PARPADEO NEGRO AL SALIR DE LA DEFINICIÓN (René,
+     2026-12-28, grabación de la v20 medida fotograma a
+     fotograma: la etapa en negro ~0.8 s, 29.3–30.1 s, con el
+     verde de la página alrededor). LA CAUSA, en el código: el
+     zoom era una `transition` CSS de 1.35 s sobre #zoomWrap.
+     Al ENTRAR corría mientras el bucle de la carrera repintaba
+     el canvas en cada frame — la capa gigante (1920×1080 con
+     un canvas de 2880×1620 y dos capas de escena) se invalidaba
+     sin parar y el compositor nunca la soltaba. Al SALIR, el
+     bucle ya había parado (la cola de settle dura 260 ms y la
+     clase se quitaba a los 1,150 ms): la transición animaba
+     una capa ESTÁTICA, el WebView del teléfono descartaba su
+     raster a mitad de camino y, hasta que el re-raster llegaba
+     (~0.8 s), se veía lo que hay DEBAJO de #zoomWrap: el fondo
+     de .stage, #000 exacto sobre la zona de la escena — el
+     rectángulo negro de la grabación. En Chromium de escritorio
+     no se reproduce (composición por software: pinta la
+     transición sin soltar la capa — verificado con la sonda de
+     screencast); es un fallo de la composición del teléfono.
+     EL ARREGLO: el zoom deja de ser una transición CSS y pasa
+     a ser parte del bucle de dibujo, en las DOS direcciones —
+     el transform se actualiza en línea en cada frame con la
+     misma duración (1.35 s) y la misma curva
+     (cubic-bezier(0.42, 0, 0.58, 1), el ease-in-out de antes),
+     y durante TODA la salida el canvas se sigue repintando en
+     cada frame, igual que durante la carrera: la capa nunca
+     está estática bajo un transform animado, que era la
+     condición del fallo. La clase .zoomed sigue siendo la
+     bandera de estado (las pruebas la leen); la quita la
+     propia animación al llegar a 1, en la misma tarea que
+     limpia el transform en línea — scale(1) ≡ sin transform,
+     sin salto visible. */
+  var ZOOM_MS = 1350, ZOOM_MAX = 2.02;
+  var zoomScale = 1, zoomAnim = null;   // {de, a, t0, alFin}
+  function easeZoom(u) {
+    // cubic-bezier(0.42, 0, 0.58, 1): se resuelve x(t)=u por
+    // Newton y se lee y(t) — la curva ease-in-out exacta de la
+    // transition que esto sustituye
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    var t = u;
+    for (var i = 0; i < 5; i++) {
+      var mt = 1 - t;
+      var x = 3 * mt * mt * t * 0.42 + 3 * mt * t * t * 0.58 + t * t * t;
+      var dx = 3 * mt * mt * 0.42 + 6 * mt * t * 0.16 + 3 * t * t * 0.42;
+      t -= (x - u) / dx;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+    }
+    var mt2 = 1 - t;
+    return 3 * mt2 * t * t + t * t * t;
+  }
+  function zoomApply() {
+    var zw = $("zoomWrap");
+    if (zoomScale === 1 && !zoomAnim) { zw.style.transform = ""; return; }
+    zw.style.transform = "scale(" + zoomScale + ")";
+  }
+  // avanza la animación viva del zoom; true si sigue corriendo
+  function zoomStep(now) {
+    if (!zoomAnim) return false;
+    var u = (now - zoomAnim.t0) / ZOOM_MS;
+    if (u >= 1) {
+      zoomScale = zoomAnim.a;
+      var fin = zoomAnim.alFin;
+      zoomAnim = null;
+      if (fin) fin();
+      zoomApply();
+      return false;
+    }
+    zoomScale = zoomAnim.de + (zoomAnim.a - zoomAnim.de) * easeZoom(u < 0 ? 0 : u);
+    zoomApply();
+    return true;
+  }
+  function zoomTo(a, alFin) {
+    zoomAnim = { de: zoomScale, a: a, t0: performance.now(), alFin: alFin || null };
+  }
+  // la salida de la definición: su propio bucle repinta el canvas
+  // en cada frame mientras el zoom regresa (las condiciones de
+  // la entrada); si una carrera nueva ya corre, SU bucle conduce
+  // el zoom y esta bomba se retira
+  function zoomOutStart() {
+    if (zoomScale === 1 && !zoomAnim) { $("zoomWrap").classList.remove("zoomed"); return; }
+    zoomTo(1, function () { $("zoomWrap").classList.remove("zoomed"); });
+    var pump = function (now) {
+      if (state.racing) return;
+      renderRace();
+      if (zoomStep(now)) requestAnimationFrame(pump);
+    };
+    requestAnimationFrame(pump);
+  }
+
   /* ───────── la carrera (modelo de tiempos del motor) ───────── */
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -1560,7 +1669,7 @@ function judgeFinals(finals) {
          que la prueba de fluidez la distinga de un frame perdido. */
       if (hitstopStart !== null) {
         var hsMs = now - hitstopStart;
-        if (hsMs < 75) { renderRace(); rafId = requestAnimationFrame(frame); return; }
+        if (hsMs < 75) { zoomStep(now); renderRace(); rafId = requestAnimationFrame(frame); return; }
         perf.hitstopCount++;
         if (hsMs > perf.hitstopMaxMs) perf.hitstopMaxMs = Math.round(hsMs);
         hitstopStart = null;
@@ -1587,6 +1696,7 @@ function judgeFinals(finals) {
       if (!reduced && raceT > GATHER + RACE_CRUISE && !zoomed) {
         zoomed = true;
         $("zoomWrap").classList.add("zoomed");
+        zoomTo(ZOOM_MAX);   // el bucle lo anima (v21: fuera la transition CSS)
       }
       var done = raceT >= GATHER && !!racePlan;
       for (var n = 1; n <= 24; n++) {
@@ -1612,6 +1722,7 @@ function judgeFinals(finals) {
         prevPos[n] = pos;
         horsePos[n] = pos;
       }
+      zoomStep(now);
       renderRace();
       if (!saidStart && raceT >= GATHER) { saidStart = true; say("¡Salieron!"); }
       if (!saidDale && raceT > GATHER + RACE_CRUISE * 0.45 && raceT <= GATHER + RACE_CRUISE) { saidDale = true; say("¡Dale con todo!"); }
@@ -1775,7 +1886,11 @@ function judgeFinals(finals) {
       "<br>+" + pts + " pts de caseta" + (ptsTags.length ? " (" + ptsTags.join(" · ") + ")" : "") +
       "<br>Saldo: " + money(state.balance);
     setTimeout(function () {
-      $("zoomWrap").classList.remove("zoomed");
+      // la salida del zoom la conduce zoomOutStart (v21): anima el
+      // regreso repintando el canvas en cada frame — quitar la
+      // clase a secas era lo que dejaba la capa estática bajo la
+      // transition y producía el parpadeo negro en el teléfono
+      zoomOutStart();
       clearMarkers();
       panel.classList.add("open");
       // el cuaderno se ABRE solo sobre la escena con el resultado
