@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pica Boricua — Prototipo de escena v2 (prueba)</title>
-<meta name="description" content="Prototipo jugable de la escena de la caseta de Pica Boricua: la carrera corre dentro de la escena y todos los controles viven en la caseta. Copia de prueba neutralizada.">
+<meta name="description" content="Prototipo jugable de la escena de la caseta de Pica Boricua: la carrera corre dentro de la escena y todos los controles viven en la caseta. Versión completa (v22): torneo en línea y analítica conectados, igual que el juego vivo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#07331d">
 <!-- Full screen donde la plataforma lo permita (v20): el manifest
@@ -435,6 +435,65 @@
   #noteSheet details.help{ font-size:27.5px; line-height:1.55; }
   #noteSheet details.help summary{ cursor:pointer; font-weight:900; color:#5a3a12; }
   #noteSheet details.help li{ margin:5px 0; }
+  /* ════════ TORNEO EN LÍNEA dentro del cuaderno (v22) ════════
+     El bloque del torneo de la v16 (mismos ids y clases que el
+     juego vivo: torneoId, torneoStatus, torneoTop, torneoMe,
+     torneoChamps) re-tintado a la paleta de la hoja — tinta y
+     papel en vez del panel verde del vivo — y a la escala de la
+     etapa (la hoja se escribe a ~27 px, no a los ~14 del vivo). */
+  .torneo-name{
+    display:flex; align-items:center; gap:10px; margin:4px 0 6px;
+    font-size:26px; font-weight:900; letter-spacing:.1em; color:#5a3a12;
+  }
+  .torneo-name svg{ width:30px; height:30px; flex:0 0 auto; color:#a86e00; }
+  .torneo-id{ margin:8px 0 4px; }
+  .torneo-id-line{ margin:0; font-size:27px; font-weight:800; color:#2a1503; line-height:1.35; }
+  .torneo-id-line b{ color:#0d5a30; }
+  .torneo-form{ display:flex; gap:10px; align-items:stretch; margin-top:8px; }
+  .torneo-input{
+    flex:1 1 auto; min-width:0; font:inherit; font-size:27px; font-weight:700; color:#2a1503;
+    background:rgba(255,255,255,.55); border:2.5px solid #b8a678; border-radius:9px; padding:9px 14px;
+  }
+  .torneo-input::placeholder{ color:#8a6d35; font-weight:700; }
+  .torneo-btn{
+    flex:0 0 auto; cursor:pointer; font:inherit; font-size:25px; font-weight:900; color:#eafff1;
+    background:linear-gradient(180deg,#0d5a30,#084023); border:0; border-radius:10px; padding:10px 20px;
+    box-shadow:0 4px 0 #052a16;
+  }
+  .torneo-btn:active{ transform:scale(.97); }
+  .torneo-btn.ghost{
+    background:transparent; color:#5a3a12; border:2.5px solid #8a5a2b; box-shadow:none;
+  }
+  .torneo-btn:disabled{ opacity:.5; cursor:default; }
+  .torneo-btn:disabled:active{ transform:none; }
+  .torneo-err{ margin:6px 0 0; font-size:24px; font-weight:800; color:#b81f16; line-height:1.3; }
+  .torneo-err:empty{ display:none; }
+  .torneo-status{ margin:8px 0 4px; font-size:25.5px; font-weight:700; color:#5a3a12; line-height:1.4; }
+  .torneo-note{ margin:4px 0 0; font-size:24px; font-weight:700; color:#5a3a12; line-height:1.35; }
+  .torneo-top{ list-style:none; margin:6px 0 4px; padding:0; }
+  .torneo-top li{
+    display:flex; align-items:baseline; gap:14px; padding:5px 4px;
+    border-top:2px solid rgba(90,58,18,.16); font-size:27px;
+  }
+  .torneo-top li:first-child{ border-top:none; }
+  .torneo-top .rk{ flex:0 0 62px; font-weight:900; color:#a86e00; }
+  .torneo-top .al{ flex:1 1 auto; min-width:0; font-weight:900; color:#2a1503; overflow-wrap:anywhere; }
+  .torneo-top .pt{ flex:0 0 auto; font-weight:900; color:#0d5a30; white-space:nowrap; }
+  .torneo-top li.mine{ background:rgba(255,210,63,.28); border-radius:6px; }
+  .torneo-top li.mine .al::after{ content:" · tú"; color:#a86e00; font-size:22px; letter-spacing:.04em; }
+  .torneo-me{ margin:6px 0 0; font-size:25.5px; font-weight:800; color:#2a1503; line-height:1.4; }
+  .torneo-me:empty{ display:none; }
+  .torneo-champs-title{
+    margin:14px 0 4px; font-size:24px; letter-spacing:.13em; color:#8a6d35; font-weight:900;
+  }
+  .torneo-champs{ list-style:none; margin:0; padding:0; }
+  .torneo-champs li{
+    display:flex; align-items:baseline; justify-content:space-between; gap:14px;
+    padding:5px 4px; border-top:2px solid rgba(90,58,18,.16); font-size:25.5px;
+  }
+  .torneo-champs li:first-child{ border-top:none; }
+  .torneo-champs .ch-al{ font-weight:900; color:#2a1503; }
+  .torneo-champs .ch-pt{ font-weight:900; color:#0d5a30; white-space:nowrap; }
   #noteDone{
     width:100%; margin-top:18px; cursor:pointer; border:0; border-radius:12px;
     background:linear-gradient(180deg,#0d5a30,#084023); color:#eafff1;
@@ -565,9 +624,18 @@
           </div>
 
           <div class="ns-foot">
-            <details class="note">
+            <details class="note" id="torneoFold">
               <summary>TORNEO DE LA SEMANA</summary>
-              Prototipo de escena: el torneo está desactivado en esta prueba. Tus puntos de caseta se guardan en este teléfono.
+              <p class="torneo-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg><span>TORNEO EN LÍNEA</span></p>
+              <p>Torneo en línea — todos los jugadores. La misma semana (lunes a domingo) y los mismos puntos de cada carrera, pero contra la tabla real: el #1 de la semana queda coronado en el muro de campeones. Tu nombre queda fijo al sumar tus primeros puntos de la semana y no puede repetirse entre jugadores.</p>
+              <p class="torneo-note">Tu nombre y tus puntos viven en este teléfono: si borras la app, se pierden.</p>
+              <div class="torneo-id" id="torneoId"></div>
+              <p class="torneo-status" id="torneoStatus">La tabla se busca al abrir este pliegue.</p>
+              <ol class="torneo-top" id="torneoTop"></ol>
+              <p class="torneo-me" id="torneoMe"></p>
+              <p class="torneo-champs-title">Campeones de la Copa</p>
+              <ul class="torneo-champs" id="torneoChamps"></ul>
+              <p class="torneo-status" id="torneoChampsStatus"></p>
             </details>
 
             <details class="help" id="helpBox">
@@ -720,8 +788,14 @@ function judgeFinals(finals) {
    PICA BORICUA — PROTOTIPO DE ESCENA v2 (aplicación)
    Nacida para la escena: la carrera corre DENTRO de la caseta,
    sobre el anillo pintado, con el motor y el juez de la v16
-   (piezas puras verbatim en el script anterior). Sin torneo en
-   línea ni analítica: copia de prueba neutralizada.
+   (piezas puras verbatim en el script anterior).
+   VERSIÓN COMPLETA (v22, 2026-12-30): el Torneo en línea
+   (Supabase) y la analítica (GoatCounter) de la v16 quedan
+   RECONECTADOS — módulo de torneo portado verbatim del juego
+   vivo, con su interfaz en el pliegue del cuaderno; eventos de
+   GoatCounter en los mismos puntos de la v16 y los contadores
+   locales (picaspr_contadores_v1) vivos. Es la candidata a
+   reemplazar al juego vivo cuando René dé su veredicto.
    ════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -758,6 +832,7 @@ function judgeFinals(finals) {
   var HIST_KEY = "picaspr_historial_v1";
   var STATS_KEY = "picaspr_stats_v1";
   var PEND_KEY = "picaspr_pendiente_v1";
+  var COUNT_KEY = "picaspr_contadores_v1";
   var WELCOME_KEY = "picaspr_bienvenida_v2";
   var CHIP_VALUES = [0.25, 0.5, 1, 2, 5, 10, 20, 30];
   // RACE_CRUISE y RACE_GATHER viven en el script del motor (globales),
@@ -834,6 +909,59 @@ function judgeFinals(finals) {
       if (!isNaN(p) && p > 0) state.balance = round2(state.balance + p);
     } catch (e) {}
     clearPending();
+  }
+
+  /* ───────── semana, contadores e instalación (de la v16) ─────────
+     Piezas portadas verbatim del juego vivo v16: la clave de
+     semana del torneo (lunes, YYYY-MM-DD), el formateo de fechas
+     del muro de campeones, los contadores locales de la clave
+     picaspr_contadores_v1 y el detector de app instalada que usa
+     la medición de aperturas. Los contadores conservan la forma
+     exacta del guardado de la v16 (un guardado del vivo carga sin
+     perder nada); en esta versión suman visitas y carreras — los
+     campos de auspiciadores/compartidos quedan en su sitio porque
+     la escena no tiene espacios de auspiciador ni botón de
+     compartir que los alimente. */
+  var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  function mondayOf(d) {
+    var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); // lunes = día 0
+    return m;
+  }
+  function weekKeyOf(d) {
+    var m = mondayOf(d);
+    return m.getFullYear() + "-" + ("0" + (m.getMonth() + 1)).slice(-2) + "-" + ("0" + m.getDate()).slice(-2);
+  }
+  function fmtDia(d) { return d.getDate() + " de " + MESES[d.getMonth()]; }
+  function isStandalone() {
+    return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true);
+  }
+  // Contadores escondidos (solo este teléfono), forma de la v16.
+  var counters = { visits: 0, sponsor: 0, shares: 0, ads: {}, month: null };
+  /* Bucket MENSUAL: visitas y carreras del mes en curso, con
+     clave año-mes. Cada evento suma al total histórico Y al
+     bucket; al cambiar el mes, monthBucket() arranca el bucket
+     en cero solo — los totales históricos jamás se reinician. */
+  function monthKeyNow() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
+  }
+  function monthBucket() {
+    var k = monthKeyNow();
+    if (!counters.month || counters.month.key !== k) {
+      counters.month = { key: k, visits: 0, races: 0, ads: 0 };
+    }
+    return counters.month;
+  }
+  function loadCounters() {
+    try {
+      var c = JSON.parse(localStorage.getItem(COUNT_KEY) || "null");
+      if (c) counters = { visits: c.visits || 0, sponsor: c.sponsor || 0, shares: c.shares || 0, ads: (c.ads && typeof c.ads === "object") ? c.ads : {}, month: (c.month && typeof c.month === "object") ? { key: c.month.key || "", visits: c.month.visits || 0, races: c.month.races || 0, ads: c.month.ads || 0 } : null };
+      monthBucket(); // si el mes guardado ya pasó, el bucket rota a cero aquí
+    } catch (e) { /* sin datos guardados */ }
+  }
+  function saveCounters() {
+    try { localStorage.setItem(COUNT_KEY, JSON.stringify(counters)); } catch (e) { /* navegador privado */ }
   }
 
   /* ───────── caminos del juez (círculos del motor, ocultos) ───────── */
@@ -1824,6 +1952,9 @@ function judgeFinals(finals) {
     state.history.unshift({ desc: capDesc(bet), winner: winner, amount: bet.amount, delta: delta });
     state.history = state.history.slice(0, 12);
     state.stats.races++;
+    monthBucket().races++;     // la carrera también suma al mes en curso (contadores de la v16)
+    saveCounters();
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'carrera', event: true }); } catch (e) { /* GoatCounter no cargó: el juego sigue */ }
     if (won) {
       state.stats.wins++;
       state.stats.best = Math.max(state.stats.best, credited);
@@ -1854,6 +1985,9 @@ function judgeFinals(finals) {
       state.stats.streak = 0;
     }
     state.stats.points += pts;
+    // los mismos puntos de la carrera viajan al Torneo en línea
+    // (la cola del módulo de torneo los trocea y reintenta sola)
+    try { torneoOnRace(pts); } catch (e) { /* el torneo en línea jamás bloquea la liquidación */ }
     clearPending();
     save();
     // Saldo, contador de carreras e HISTORIAL se pintan AL LIQUIDAR.
@@ -1948,6 +2082,10 @@ function judgeFinals(finals) {
   /* ───────── lanzar la apuesta ───────── */
   function launchBet(betObj) {
     var amt = betObj.amount;
+    /* ANALÍTICA de la v16 (spec §9): evento «apuesta» — se hizo una
+       apuesta ya validada; el path lleva el tipo de jugada, sin datos
+       personales, con la misma convención de 'anuncio/<pos>-<num>'. */
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'apuesta/' + betObj.type, event: true }); } catch (e) { /* GoatCounter no cargó: el juego sigue */ }
     var prevBal = state.balance;
     state.balance = round2(state.balance - amt);
     setPending(amt);
@@ -2154,9 +2292,363 @@ function judgeFinals(finals) {
      resize, orientationchange, visualViewport.resize,
      pageshow y load, más pases diferidos tras la carga. */
 
+  /* ════════════ MÓDULO 6 · TORNEO EN LÍNEA ════════════ */
+  /* Portado VERBATIM de la v16 (módulo 6 del juego vivo) el
+     2026-12-30 para la versión completa del prototipo: mismo
+     proyecto Supabase, misma RPC submit_points, misma cola con
+     troceo 1–56, mismo candado de nombre y misma degradación
+     (sin red, el juego corre igual y los puntos quedan en cola).
+     Única adaptación: el pliegue que refresca la tabla al abrir
+     es el <details id="torneoFold"> del cuaderno de la escena. */
+  /* ================= TORNEO EN LÍNEA (Fase 2 · Supabase) =================
+     La tabla real contra todos los jugadores, EN PARALELO a la Copa
+     local contra metas (que no se toca): los mismos puntos de cada
+     carrera y la MISMA clave de semana (lunes, YYYY-MM-DD, la de
+     weekKeyOf/copaBucket) se envían al servidor con la función
+     submit_points, que valida el delta (1–56) y suma por
+     (device_token, semana). La identidad vive en su PROPIA clave
+     (TORNEO_KEY): alias visible + device_token privado de este
+     aparato (jamás se pide en lecturas ni se muestra). Todo es
+     asíncrono y con try/catch: si el envío falla (sin conexión,
+     dentro de Muse, lo que sea), el delta queda PENDIENTE en el
+     mismo guardado y se reintenta al cargar el juego y tras la
+     próxima carrera. El juego jamás se bloquea ni enseña errores
+     por el torneo; la Copa local sigue mandando.
+     CANDADO DE NOMBRE: el servidor fija el alias por teléfono y
+     semana — submit_points rechaza con «nombre fijo» un envío con
+     otro alias distinto al ya registrado esa semana, y con «alias
+     en uso» un alias que otro teléfono ya tenga esa semana (sin
+     importar mayúsculas). El cliente lleva la marca local
+     lockedWeek (la semana del último envío aceptado): si es la
+     semana en curso, el botón Cambiar se desactiva con su nota;
+     al cambiar la semana la marca queda vieja y el candado se
+     libera solo. taken recuerda el rechazo «alias en uso» para
+     reabrir el editor con el aviso claro, sin errores crudos. */
+  var TORNEO_KEY = "picaspr_torneo_v1";
+  var SB_URL = "https://phaxlxnhkimcwbfdfyya.supabase.co";
+  var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBoYXhseG5oa2ltY3diZmRmeXlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NzkyNTcsImV4cCI6MjExMTA1NTI1N30.NN3MRDNFc1gqup5dvwLwLE7JIEOVrHycFQ61BMHnMqk";
+  var torneo = { alias: "", token: "", pending: {}, lockedWeek: "", taken: false };
+  var torneoFlushing = false;
+  function torneoSave() {
+    try { localStorage.setItem(TORNEO_KEY, JSON.stringify(torneo)); } catch (e) { /* navegador privado */ }
+  }
+  function torneoLoad() {
+    try {
+      var t = JSON.parse(localStorage.getItem(TORNEO_KEY) || "null");
+      if (t && typeof t === "object") {
+        torneo.alias = typeof t.alias === "string" ? t.alias : "";
+        torneo.token = typeof t.token === "string" ? t.token : "";
+        torneo.pending = (t.pending && typeof t.pending === "object") ? t.pending : {};
+        torneo.lockedWeek = typeof t.lockedWeek === "string" ? t.lockedWeek : "";
+        torneo.taken = t.taken === true;
+      }
+    } catch (e) { /* sin guardado: se entra al torneo cuando el jugador quiera */ }
+  }
+  function torneoUUID() {
+    try {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    } catch (e) { /* sigue el respaldo */ }
+    var b = new Uint8Array(16);
+    try { crypto.getRandomValues(b); } catch (e) {
+      for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    }
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = "";
+    for (var j = 0; j < 16; j++) h += ("0" + b[j].toString(16)).slice(-2);
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  /* Saneado del alias: letras (con acentos y ñ), números y espacios;
+     espacios repetidos colapsan y el largo manda la validación 3–14. */
+  function torneoSanitize(raw) {
+    return String(raw == null ? "" : raw)
+      .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 14);
+  }
+  function torneoEsc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function sbHeaders() {
+    return { "apikey": SB_ANON, "Authorization": "Bearer " + SB_ANON, "Content-Type": "application/json" };
+  }
+  /* Candado local: hay nombre fijado si el último envío aceptado
+     fue en la semana en curso. Al cambiar la semana, lockedWeek
+     queda en el pasado y el candado se libera solo. */
+  function torneoLocked() {
+    return !!torneo.alias && !!torneo.lockedWeek && torneo.lockedWeek === weekKeyOf(new Date());
+  }
+  /* Envío de UN delta ya troceado (1–56) por la RPC del servidor.
+     Devuelve "ok" solo si el servidor aceptó; "alias" si rechazó
+     con «alias en uso» y "fixed" si rechazó con «nombre fijo»
+     (se leen del cuerpo del error, sin enseñar nada crudo);
+     cualquier otro fallo (red, HTTP, JSON) devuelve "fail" y el
+     delta se queda pendiente. */
+  function torneoSendChunk(week, delta) {
+    return fetch(SB_URL + "/rest/v1/rpc/submit_points", {
+      method: "POST", headers: sbHeaders(),
+      body: JSON.stringify({ p_alias: torneo.alias, p_token: torneo.token, p_week: week, p_delta: delta })
+    }).then(function (r) {
+      if (r.ok) return "ok";
+      return r.text().then(function (txt) {
+        var t = String(txt || "").toLowerCase();
+        if (t.indexOf("alias en uso") >= 0) return "alias";
+        if (t.indexOf("nombre fijo") >= 0) return "fixed";
+        return "fail";
+      }).catch(function () { return "fail"; });
+    }).catch(function () { return "fail"; });
+  }
+  /* Vacía la cola de pendientes: cada semana pendiente se envía en
+     trozos de hasta 56 (el máximo que acepta el servidor por
+     llamada). Si un trozo falla, esa semana se queda pendiente
+     entera para el próximo intento. Tras un envío con éxito se
+     refresca la tabla (si el pliegue está abierto, se ve al momento). */
+  function torneoFlushPending() {
+    if (torneoFlushing) return;
+    if (!torneo.alias || !torneo.token) return;
+    var weeks = Object.keys(torneo.pending).filter(function (w) { return torneo.pending[w] > 0; });
+    if (!weeks.length) return;
+    torneoFlushing = true;
+    var sentAny = false;
+    var lockChanged = false;
+    var halted = false; // «alias en uso» / «nombre fijo»: el alias manda en todas las semanas
+    var chain = Promise.resolve();
+    weeks.forEach(function (week) {
+      chain = chain.then(function () {
+        if (halted) return Promise.resolve();
+        var left = torneo.pending[week] || 0;
+        function step() {
+          if (left <= 0) { delete torneo.pending[week]; torneoSave(); return Promise.resolve(); }
+          var chunk = Math.min(56, left);
+          return torneoSendChunk(week, chunk).then(function (res) {
+            if (res === "ok") {
+              sentAny = true;
+              if (torneo.taken) { torneo.taken = false; }
+              // Envío aceptado: si es la semana en curso, el
+              // nombre queda fijado en este teléfono (candado).
+              if (week === weekKeyOf(new Date()) && torneo.lockedWeek !== week) {
+                torneo.lockedWeek = week;
+                lockChanged = true;
+              }
+              left -= chunk;
+              torneo.pending[week] = left;
+              torneoSave();
+              return step();
+            }
+            torneo.pending[week] = left;
+            if (res === "alias") {
+              // El nombre lo tiene otro teléfono esta semana: los
+              // pendientes se quedan en cola y saldrán con el
+              // nombre nuevo; se reabre el editor con el aviso.
+              halted = true;
+              torneo.taken = true;
+              torneoSave();
+              var cur = $("torneoAliasInput");
+              var curVal = cur ? cur.value : null;
+              torneoRenderId(true, "Ese nombre ya está en uso esta semana — escoge otro.");
+              if (curVal !== null) { var ni = $("torneoAliasInput"); if (ni) ni.value = curVal; }
+              return;
+            }
+            if (res === "fixed") {
+              // Respaldo del servidor: este teléfono ya registró
+              // otro nombre esta semana — se trata como fijado.
+              halted = true;
+              if (week === weekKeyOf(new Date()) && torneo.lockedWeek !== week) {
+                torneo.lockedWeek = week;
+                lockChanged = true;
+              }
+              torneoSave();
+              if (!$("torneoAliasInput")) torneoRenderId(false, "");
+              return;
+            }
+            torneoSave();
+            return;
+          });
+        }
+        return step();
+      });
+    });
+    chain.then(function () {
+      torneoFlushing = false;
+      // Si el candado se activó con este envío, la identidad se
+      // re-pinta (botón desactivado + nota) salvo que el jugador
+      // esté editando el nombre en este momento.
+      if (lockChanged && !$("torneoAliasInput")) torneoRenderId(false, "");
+      if (sentAny) torneoRefresh();
+    }).catch(function () { torneoFlushing = false; });
+  }
+  /* Al liquidarse cada carrera: el MISMO delta de puntos que sumó
+     a la Copa local se encola para el torneo (con clamp defensivo
+     a 56 por llamada — la cola lo trocea) y se intenta el envío.
+     Sin alias no hay llamada alguna: el juego corre igual. */
+  function torneoOnRace(pts) {
+    try {
+      if (!torneo.alias || !torneo.token) return;
+      var delta = Math.max(0, Math.min(56, Math.floor(pts) || 0)); // clamp defensivo: 56 es el máximo teórico por carrera
+      if (delta <= 0) return;
+      var week = state.stats.copaWeek || weekKeyOf(new Date());
+      torneo.pending[week] = (torneo.pending[week] || 0) + delta;
+      torneoSave();
+      torneoFlushPending();
+    } catch (e) { /* el torneo nunca rompe la liquidación */ }
+  }
+  /* ---------- Identidad en el pliegue ---------- */
+  function torneoRenderId(editing, errMsg) {
+    var box = $("torneoId");
+    if (!box) return;
+    // Nombre rechazado por «alias en uso»: el editor se reabre
+    // con el aviso claro hasta que se guarde un nombre libre.
+    if (torneo.taken && torneo.alias && !editing) {
+      editing = true;
+      errMsg = "Ese nombre ya está en uso esta semana — escoge otro.";
+    }
+    if (torneo.alias && !editing) {
+      var locked = torneoLocked();
+      box.innerHTML =
+        '<p class="torneo-id-line">Jugando como <b>' + torneoEsc(torneo.alias) + '</b> ' +
+        (locked
+          ? '<button class="torneo-btn ghost" type="button" disabled aria-disabled="true">Cambiar</button></p>' +
+            '<p class="torneo-note">Tu nombre de Copa queda fijo al sumar tus primeros puntos de la semana.</p>'
+          : '<button class="torneo-btn ghost" id="torneoChangeBtn" type="button">Cambiar</button></p>') +
+        '<p class="torneo-err" id="torneoErr"></p>';
+      if (!locked) $("torneoChangeBtn").addEventListener("click", function () { torneoRenderId(true, ""); });
+      return;
+    }
+    box.innerHTML =
+      (torneo.alias ? "" : '<p class="torneo-id-line">Entra al torneo con tu alias de jugador:</p>') +
+      '<div class="torneo-form">' +
+        '<input class="torneo-input" id="torneoAliasInput" type="text" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="Tu alias (3–14)" value="' + torneoEsc(torneo.alias || "") + '" aria-label="Tu alias de jugador" />' +
+        '<button class="torneo-btn" id="torneoJoinBtn" type="button">' + (torneo.alias ? "Guardar" : "Entrar al torneo") + '</button>' +
+        (torneo.alias ? '<button class="torneo-btn ghost" id="torneoCancelBtn" type="button">Cancelar</button>' : "") +
+      '</div>' +
+      '<p class="torneo-err" id="torneoErr">' + torneoEsc(errMsg || "") + '</p>';
+    var input = $("torneoAliasInput");
+    $("torneoJoinBtn").addEventListener("click", function () {
+      var alias = torneoSanitize(input.value);
+      if (alias.length < 3 || alias.length > 14) {
+        torneoRenderId(!!torneo.alias, "El alias lleva de 3 a 14 caracteres: letras, números y espacios.");
+        var again = $("torneoAliasInput");
+        if (again) { again.value = input.value; again.focus(); }
+        return;
+      }
+      torneo.alias = alias;
+      torneo.taken = false; // nombre nuevo: la cola de pendientes sale con él en cuanto se envíe
+      if (!torneo.token) torneo.token = torneoUUID(); // cambiar el alias conserva el mismo token
+      torneoSave();
+      torneoRenderId(false, "");
+      torneoFlushPending();
+      torneoRefresh();
+    });
+    if (torneo.alias) {
+      $("torneoCancelBtn").addEventListener("click", function () { torneoRenderId(false, ""); });
+    }
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); $("torneoJoinBtn").click(); }
+    });
+  }
+  /* ---------- Tabla de la semana + muro de campeones ---------- */
+  function torneoFechaSemana(weekKey) {
+    var p = String(weekKey || "").split("-");
+    if (p.length !== 3) return String(weekKey || "");
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    if (isNaN(d.getTime())) return String(weekKey || "");
+    return "lunes " + fmtDia(d) + " de " + d.getFullYear();
+  }
+  function torneoRefresh() {
+    var statusEl = $("torneoStatus"), topEl = $("torneoTop"), meEl = $("torneoMe");
+    var chEl = $("torneoChamps"), chSt = $("torneoChampsStatus");
+    if (!statusEl || !topEl) return;
+    var week = weekKeyOf(new Date());
+    statusEl.textContent = "Buscando la tabla…";
+    // Lectura pública: SOLO alias y puntos — el device_token jamás se pide.
+    fetch(SB_URL + "/rest/v1/scores?week=eq." + encodeURIComponent(week) +
+          "&select=alias,points&order=points.desc,updated_at.asc&limit=200",
+          { headers: sbHeaders() })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) rows = [];
+        if (!rows.length) {
+          topEl.innerHTML = "";
+          meEl.textContent = "";
+          statusEl.textContent = "Sé el primero en la tabla — esta semana aún no tiene jugadores en línea.";
+          return;
+        }
+        var html = "";
+        var top = rows.slice(0, 10);
+        var mineMarked = false;
+        top.forEach(function (row, i) {
+          var mine = !!torneo.alias && row.alias === torneo.alias && !mineMarked;
+          if (mine) mineMarked = true;
+          html += '<li' + (mine ? ' class="mine"' : "") + '><span class="rk">#' + (i + 1) + '</span>' +
+            '<span class="al">' + torneoEsc(row.alias) + '</span>' +
+            '<span class="pt">' + (row.points || 0) + ' pts</span></li>';
+        });
+        topEl.innerHTML = html;
+        statusEl.textContent = "Tabla de esta semana · " + rows.length + (rows.length === 1 ? " jugador en línea" : " jugadores en línea");
+        if (!torneo.alias) {
+          meEl.textContent = "Entra al torneo para aparecer en la tabla.";
+          return;
+        }
+        var myPts = null;
+        rows.forEach(function (row) { if (row.alias === torneo.alias && myPts === null) myPts = row.points || 0; });
+        if (myPts === null) {
+          meEl.textContent = "Aún no apareces — corre tu primera carrera.";
+        } else {
+          var ahead = 0;
+          rows.forEach(function (row) { if ((row.points || 0) > myPts) ahead++; });
+          meEl.textContent = "Vas #" + (ahead + 1) + " de " + rows.length + (rows.length === 1 ? " jugador" : " jugadores") +
+            " · tus puntos en línea: " + myPts;
+        }
+      })
+      .catch(function () {
+        topEl.innerHTML = "";
+        meEl.textContent = "";
+        statusEl.textContent = "Sin conexión con el torneo — tu Copa local sigue contando.";
+      });
+    if (chEl) {
+      fetch(SB_URL + "/rest/v1/champions?select=week,alias,points&order=week.desc&limit=12",
+            { headers: sbHeaders() })
+        .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function (rows) {
+          if (!Array.isArray(rows) || !rows.length) {
+            chEl.innerHTML = "";
+            if (chSt) chSt.textContent = "El primer campeón se corona este lunes.";
+            return;
+          }
+          var html = "";
+          rows.forEach(function (row) {
+            html += '<li><span>Semana del ' + torneoEsc(torneoFechaSemana(row.week)) + ' — <span class="ch-al">' +
+              torneoEsc(row.alias) + '</span></span><span class="ch-pt">' + (row.points || 0) + ' pts</span></li>';
+          });
+          chEl.innerHTML = html;
+          if (chSt) chSt.textContent = "";
+        })
+        .catch(function () {
+          chEl.innerHTML = "";
+          if (chSt) chSt.textContent = "Sin conexión con el torneo — el muro se busca de nuevo al abrir el pliegue.";
+        });
+    }
+  }
+  function torneoInit() {
+    torneoLoad();
+    torneoRenderId(false, "");
+    torneoFlushPending(); // reintenta lo pendiente de sesiones anteriores
+    var fold = $("torneoFold"); // en la escena el pliegue es el del cuaderno (en la v16: copaFold)
+    if (fold) {
+      fold.addEventListener("toggle", function () { if (fold.open) torneoRefresh(); });
+      if (fold.open) torneoRefresh();
+    }
+  }
+
   /* ───────── arranque ───────── */
   load();
   refundPending();
+  loadCounters();
+  counters.visits++;           // cada apertura de la app cuenta como visita
+  monthBucket().visits++;      // …y también en el bucket del mes en curso
+  saveCounters();
   save();
   buildJudgePaths();
   buildBoard();
@@ -2197,13 +2689,50 @@ function judgeFinals(finals) {
     snd("manigueta");
   });
 
+  /* Medición de instalaciones (de la v16): la primera apertura en
+     modo app instalada (standalone) se cuenta UNA sola vez por
+     aparato, con su propia clave. El script de GoatCounter carga
+     async al final de la página: si aún no está, se reintenta
+     unos segundos; la marca solo se guarda cuando el evento
+     salió, y en modo navegador normal nunca se cuenta. */
+  (function countInstalledOpen() {
+    try {
+      if (!isStandalone()) return;
+      var COUNTED_KEY = "picaspr_instalada_contada_v1";
+      /* Si este aparato YA fue contado como instalado, esta
+         apertura es un REGRESO y se mide con el evento 'vuelve'.
+         Si nunca se contó, se mide 'instalada-apertura' como
+         siempre y la marca se guarda solo cuando el evento
+         salió. En modo navegador normal nunca se cuenta nada. */
+      var yaContada = localStorage.getItem(COUNTED_KEY) === "1";
+      var evento = yaContada ? 'vuelve' : 'instalada-apertura';
+      var tries = 0;
+      (function attempt() {
+        tries++;
+        if (window.goatcounter && goatcounter.count) {
+          goatcounter.count({ path: evento, event: true });
+          if (!yaContada) {
+            try { localStorage.setItem(COUNTED_KEY, "1"); } catch (e) { /* navegador privado */ }
+          }
+          return;
+        }
+        if (tries < 12) setTimeout(attempt, 700);
+      })();
+    } catch (e) { /* la medición nunca rompe el arranque */ }
+  })();
+  try { torneoInit(); } catch (e) { /* el torneo en línea es paralelo: si algo falla, el juego arranca igual */ }
+
   // ganchos de prueba (no visibles): permiten conducir una carrera en QA
   window.__picaV2 = { state: state, horsePos: horsePos, placeCaballo: placeCaballo,
                       horseGeom: horseGeom,
                       selectionFor: selectionFor, judgeFinals: judgeFinals,
                       judgeAsync: judgeAsync, perf: perf, confetti: confetti,
                       renderRace: renderRace,
-                      presentation: PRES, fitStage: fitStage };
+                      presentation: PRES, fitStage: fitStage,
+                      torneoOnRace: torneoOnRace, torneoFlush: torneoFlushPending,
+                      torneoRefresh: torneoRefresh, weekKeyOf: weekKeyOf,
+                      torneoState: function () { return torneo; },
+                      countersState: function () { return counters; } };
 })();
 
 </script>
@@ -2256,6 +2785,7 @@ window.PicaSnd = {
 };
 })();
 </script>
+<script data-goatcounter="https://picaboricua.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
   /* Botón ♪: refleja y alterna el estado del motor PicaSnd. */
   (function () {

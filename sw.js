@@ -115,8 +115,17 @@
 // (will-change): las condiciones de la entrada, que nunca
 // parpadeó. La forma v20, el juez, el riel, la oclusión y
 // los nombres no cambian.
+// La v22 fuerza el refresco tras la VERSIÓN COMPLETA
+// (2026-12-30): el Torneo en línea (Supabase) y la analítica
+// (GoatCounter) de la v16 quedan RECONECTADOS en la escena —
+// módulo de torneo verbatim del vivo con su interfaz en el
+// pliegue del cuaderno, eventos de GoatCounter en los mismos
+// puntos del vivo y los contadores locales vivos. Es la
+// candidata a reemplazar al juego vivo en picaboricua.com
+// cuando René dé su veredicto jugándola. La forma, el juez,
+// el riel, la oclusión, los nombres y el sonido no cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v21";
+const CACHE_NAME = "pica-escena-prototipo-v22";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
