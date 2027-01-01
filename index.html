@@ -141,12 +141,22 @@
      el motor de dibujo, no el juego. El lienzo interno va a 1.5×
      (2880×1620) para que el zoom de la definición no pierda filo. */
   #raceCanvas{ position:absolute; left:0; top:0; width:1920px; height:1080px; pointer-events:none; }
-  #boardSvg polygon.cell{ fill:rgba(255,255,255,.03); stroke:rgba(247,234,210,.8); stroke-width:3; cursor:pointer; }
+  /* v23.2 (orden de René, 2027-01-01, tras jugar el vivo): las
+     LÍNEAS de la cuadrícula completa del tablero van en AMARILLO
+     pleno (#ffd23f, el --oro de la casa, opaco) y los NÚMEROS en
+     ROJO pleno (#ff2015) — tonos plenos, no pastel, para que se
+     lean sobre el verde del fieltro a tamaño de teléfono. La
+     selección y la casilla ganadora NO cambian: su señal siempre
+     fue el RELLENO dorado translúcido del interior de la casilla
+     (las líneas son uniformes en todo el tablero), así que siguen
+     distinguiéndose igual sobre el nuevo esquema, y el número
+     rojo sobre ese relleno se lee con su contorno oscuro. */
+  #boardSvg polygon.cell{ fill:rgba(255,255,255,.03); stroke:#ffd23f; stroke-width:3; cursor:pointer; }
   #boardSvg polygon.cell:hover{ fill:rgba(255,255,255,.13); }
   #boardSvg polygon.cell.sel{ fill:rgba(255,210,63,.42); }
   #boardSvg polygon.cell.wincell{ fill:rgba(255,210,63,.78); }
   #boardSvg text.cnum{
-    fill:var(--crema); font-weight:900; text-anchor:middle; dominant-baseline:central;
+    fill:#ff2015; font-weight:900; text-anchor:middle; dominant-baseline:central;
     paint-order:stroke; stroke:rgba(20,40,20,.55); stroke-width:5px; pointer-events:none;
     font-family:"Arial Black","Trebuchet MS",sans-serif;
   }
@@ -1139,8 +1149,12 @@ function judgeFinals(finals) {
         var cen = cellCenter(r, c);
         s += '<polygon class="cell" data-r="' + r + '" data-c="' + c + '" data-num="' + n + '" points="' +
              corners.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/>';
+        // v23.2: los 24 números van en ROJO pleno (#ff2015), sin el
+        // damero naranja/crema anterior — el color efectivo lo fija
+        // la regla .cnum del CSS y este atributo queda en el mismo
+        // rojo para que la fuente no se contradiga.
         s += '<text class="cnum" x="' + cen[0].toFixed(1) + '" y="' + cen[1].toFixed(1) +
-             '" font-size="' + ROW_FONT[r] + '" fill="' + ((r + c) % 2 ? "#ff9a4d" : "#f7ead2") + '">' + n + "</text>";
+             '" font-size="' + ROW_FONT[r] + '" fill="#ff2015">' + n + "</text>";
       }
     }
     boardSvg.innerHTML = s;

@@ -135,7 +135,7 @@
 // quedaron cerca de la línea ni a los que se pasaron; quedan
 // el ganador, tu jugada, el saldo y el historial.
 
-const CACHE_NAME = "pica-escena-prototipo-v23-1";
+const CACHE_NAME = "pica-escena-prototipo-v23-2";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
