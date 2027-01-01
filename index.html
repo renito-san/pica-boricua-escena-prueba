@@ -792,6 +792,13 @@ function judgeFinals(finals) {
    a paso (saldo, tablero, tipos, monto, ¡A CORRER! y cuaderno)
    y se puede reabrir desde «¿Cómo se juega?». La analítica
    (GoatCounter) y los contadores locales de la v16 quedan.
+   AJUSTE v23.1 (2027-01-01): el resultado de la carrera se
+   simplifica más — el panel y el globo ya NO enumeran a los
+   caballitos que quedaron cerca de la línea ni a los que se
+   pasaron (ni la lista ni el conteo); esa información no es
+   importante para el jugador. Quedan el ganador, tu jugada,
+   si pegó y cuánto, el saldo y el historial completo. La
+   regla del juego no cambia: solo se deja de listar a los demás.
    ════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -1910,17 +1917,15 @@ function judgeFinals(finals) {
     var credit = won ? round2(bet.amount * t.mult) : 0;
     var prevShown = state.balance;
     var delta, msg;
-    // El globo RESUME: ganador + cuántos se pasaron, sin la lista. La
-    // lista completa de pasados vive en la hoja del cuaderno.
-    var pasTxt = passed.length === 0 ? "" :
-      (passed.length === 1 ? "se pasó 1" : "se pasaron " + passed.length);
+    // El globo RESUME (v23.1): solo el ganador y TU resultado — ya
+    // no se cuenta ni se lista a los que se pasaron (orden de René,
+    // 2027-01-01: esa información no es importante).
     if (won) {
       state.balance = round2(state.balance + credit);
       if (state.balance >= CAP) state.balance = CAP;
       var credited = round2(state.balance - prevShown);
       delta = round2(credited - bet.amount);
-      msg = "¡Págale el " + winner + "! El " + winner + " quedó pegao a la línea" +
-        (pasTxt ? " y " + pasTxt : "") + ". ¡Tu jugada pegó!";
+      msg = "¡Págale el " + winner + "! El " + winner + " quedó pegao a la línea. ¡Tu jugada pegó!";
       if (credited < credit) msg += " ¡Llegaste al tope de $1,000!";
     } else {
       delta = -bet.amount;
@@ -1933,7 +1938,6 @@ function judgeFinals(finals) {
       bet.selection.forEach(function (sn2) { if (gaps[sn2] >= 0 && gaps[sn2] < myBest) myBest = gaps[sn2]; });
       var closeTxt = (myBest <= 7) ? " ¡Esa estuvo cerca!" : " ¡Así es la pica!";
       msg = "¡Salió el " + winner + "! Quedó más cerca de la meta sin pasarse. " +
-        (pasTxt ? pasTxt.charAt(0).toUpperCase() + pasTxt.slice(1) + ". " : "") +
         "Tu jugada era " + bet.desc + "." + closeTxt;
       if (state.balance <= 0) {
         state.balance = START_BALANCE;
@@ -1975,17 +1979,16 @@ function judgeFinals(finals) {
 
     // presentación: la definición se queda un respiro en pantalla
     var panel = $("resultPanel");
+    // v23.1: el panel ya no enumera a los que quedaron cerca de la
+    // línea ni la lista de los que se pasaron — solo el ganador, tu
+    // jugada y el saldo. Los gaps solo se consultan para el «¡Por
+    // un pelo!» del ganador; no se muestra a ningún otro caballito.
     var near = [];
     for (var n2 = 1; n2 <= 24; n2++) if (gaps[n2] >= 0) near.push({ n: n2, d: gaps[n2] });
     near.sort(function (x, y) { return x.d - y.d; });
-    var top3 = near.slice(0, 3).map(function (x) {
-      return "El " + x.n + " — " + distLabel(x.d);
-    }).join("<br>");
     var foto = near.length > 1 && (near[1].d - near[0].d) <= 1.5;
     panel.innerHTML =
       '<div class="rw">¡Salió el ' + winner + "!" + (foto ? " ¡Por un pelo!" : "") + "</div>" +
-      top3 + "<br>" +
-      (passed.length ? "Se pasaron: el " + passed.join(", el ") + ".<br>" : "") +
       'Tu jugada: ' + bet.desc + " · " + money(bet.amount) + " → " +
       (won ? '<span class="delta-pos">+' + money(delta + bet.amount).replace("$", "$") + " de premio · neto +" + money(delta) + "</span>"
            : '<span class="delta-neg">−' + money(bet.amount) + "</span>") +

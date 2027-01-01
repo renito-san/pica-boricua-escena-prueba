@@ -130,8 +130,12 @@
 // dinero) y entra el TUTORIAL de primera vez que señala la
 // mesa paso a paso. La forma, el juez, el riel, la oclusión,
 // los nombres, el sonido y la analítica no cambian.
+// La v23.1 (2027-01-01) simplifica el resultado de la
+// carrera: el panel y el globo ya no enumeran a los que
+// quedaron cerca de la línea ni a los que se pasaron; quedan
+// el ganador, tu jugada, el saldo y el historial.
 
-const CACHE_NAME = "pica-escena-prototipo-v23";
+const CACHE_NAME = "pica-escena-prototipo-v23-1";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
