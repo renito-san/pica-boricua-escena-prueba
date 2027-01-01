@@ -124,8 +124,14 @@
 // candidata a reemplazar al juego vivo en picaboricua.com
 // cuando René dé su veredicto jugándola. La forma, el juez,
 // el riel, la oclusión, los nombres y el sonido no cambian.
+// La v23 fuerza el refresco tras la VERSIÓN SIMPLE
+// (2027-01-01): el Torneo en línea y los puntos de caseta
+// SALEN por completo (la app se queda con la apuesta y el
+// dinero) y entra el TUTORIAL de primera vez que señala la
+// mesa paso a paso. La forma, el juez, el riel, la oclusión,
+// los nombres, el sonido y la analítica no cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v22";
+const CACHE_NAME = "pica-escena-prototipo-v23";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
