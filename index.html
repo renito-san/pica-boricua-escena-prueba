@@ -681,7 +681,18 @@
      instalación y tutorial se usan en vertical sin que el
      aviso se meta en medio. El telefonito de contorno crema
      se gira solo como pista visual (quieto a 90° si el
-     sistema pide menos movimiento). */
+     sistema pide menos movimiento).
+     CORRECCIÓN v23.7.1 (2027-01-02, decisión de René: «La
+     pantalla de gira del teléfono se queda hasta que gires
+     el teléfono»): el aviso gana PRIORIDAD sobre el tutorial
+     — terminadas las tarjetas de bienvenida e instalación
+     (esas sí van sin aviso, se usan en vertical), en
+     portrait el aviso está arriba y se queda: el tutorial
+     pendiente no arranca hasta girar, y si el teléfono
+     vuelve a vertical a mitad de tutorial o de escena, el
+     aviso regresa y todo continúa intacto al acostarlo. La
+     línea de arriba («el tutorial se usa en vertical sin
+     que el aviso se meta») queda derogada en ese punto. */
   #rotateVeil{
     position:fixed; inset:0; z-index:68; background:rgba(3,24,12,.94);
     display:flex; align-items:center; justify-content:center; padding:22px;
@@ -1126,6 +1137,29 @@ function judgeFinals(finals) {
    dos como plantilla con el número real («¡Se pegó el
    {N}!» al detenerse pegado a la marca; «¿Otra vez el
    {N}?» cuando un número gana dos carreras seguidas).
+   CORRECCIÓN v23.7.1 (2027-01-02, grabación de René de la
+   v23.7 en prueba, auditada cuadro a cuadro): dos destellos
+   de transición en la entrada, corregidos por la máquina de
+   estados, sin temporizadores — (1) entre la bienvenida y
+   la instalación la escena se asomaba desnuda ~1 cuadro (la
+   bienvenida se escondía al toque y el flujo montaba lo
+   siguiente 400 ms después): ahora cada entrega monta la
+   cobertura siguiente ANTES de levantar la tarjeta actual,
+   en la misma tarea, y la cobertura es continua durante
+   toda la entrada; (2) tras «Seguir», el aviso de landscape
+   parpadeaba ~1 cuadro antes de que montara el tutorial
+   (la tarjeta se cerraba y el tutorial llegaba 150 ms
+   después). Y con decisión NUEVA de René del mismo día
+   («La pantalla de gira del teléfono se queda hasta que
+   gires el teléfono») el aviso gana PRIORIDAD sobre el
+   tutorial: terminadas las tarjetas, en portrait el aviso
+   está arriba y se queda — el tutorial pendiente NO
+   arranca en vertical, espera retenido detrás del aviso y
+   arranca al girar; si el teléfono vuelve a portrait a
+   mitad de tutorial o de escena, el aviso regresa y todo
+   continúa intacto al volver el landscape. Las tarjetas de
+   bienvenida e instalación siguen sin aviso. Nada más
+   cambia: contenidos de la v23.6+v23.7 exactos.
    ════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -2900,7 +2934,7 @@ function judgeFinals(finals) {
     $("tutSkip").style.visibility = st.final ? "hidden" : "visible";
     $("tutLayer").hidden = false;
     tutPlace(st.target ? st.target() : null);
-    paintRotate();   // el tutorial es flujo de entrada: el aviso de landscape espera fuera
+    paintRotate();   // v23.7.1: el aviso manda también sobre el tutorial — en horizontal queda fuera; si el paso se monta en vertical (reapertura a mano), el aviso lo cubre hasta girar
   }
   function tutStart() { if (tutIdx < 0) tutShow(0); }
   function tutEnd() {
@@ -3067,27 +3101,67 @@ function judgeFinals(finals) {
      bienvenida (SIEMPRE) → instalación (SIEMPRE en el flujo
      del navegador de teléfono; suprimida en standalone) →
      tutorial (solo si no se ha visto) → la escena. Si nada
-     toca, el jugador queda en el juego. Al final se repinta
-     el aviso de landscape: si el flujo terminó y el teléfono
-     sigue en vertical, el aviso cubre la escena. */
+     toca, el jugador queda en el juego.
+     CORRECCIÓN v23.7.1 (2027-01-02, grabación de René): las
+     entregas entre tarjetas son SINCRÓNICAS y MONTA-PRIMERO —
+     la cobertura siguiente se monta ANTES de levantar la
+     tarjeta actual, dentro de la misma tarea, sin
+     temporizadores: ningún cuadro llega a pintarse con la
+     escena desnuda entre tarjetas (la v23.7 escondía la
+     bienvenida y montaba la instalación 400 ms después, y
+     cerraba la instalación 150 ms antes de montar el
+     tutorial: dos destellos cazados cuadro a cuadro). */
   function flowStart() {
     if (installApplies()) { showInstall(); return; }
-    if (!tutSeen()) { tutStart(); return; }
+    flowAfterCards();
+  }
+  /* Lo que sigue a las tarjetas (tras la bienvenida sin
+     instalación, o tras el «Seguir» de la automática): el
+     tutorial si está pendiente — pero SOLO en landscape. En
+     portrait manda el aviso (decisión de René, 2027-01-02:
+     «La pantalla de gira del teléfono se queda hasta que
+     gires el teléfono»): el tutorial NO arranca en vertical;
+     queda RETENIDO (tutHeld, módulo 6.6) detrás del aviso y
+     arranca al girar. Sin tutorial pendiente: la escena, con
+     su saludo (v23.7), y el aviso encima si es portrait. Se
+     llama con la tarjeta actual AÚN MONTADA: lo que monte
+     aquí queda puesto antes de que aquella se levante. */
+  function flowAfterCards() {
+    if (!tutSeen()) {
+      if (portraitNow()) { tutHeld = true; paintRotate(); return; }
+      tutStart(); return;
+    }
     greet();   // v23.7: el piquero saluda al llegar a la escena (pool de saludos)
     paintRotate();
   }
+  function portraitNow() {
+    var vp = viewportSize();
+    return vp.w > 0 && vp.h > vp.w;
+  }
   $("btnInstallGo").addEventListener("click", function () {
     snd("tac");
-    $("installVeil").hidden = true;
-    paintRotate();   // flujo terminado en vertical → el aviso cubre la escena (si el tutorial abre, tutShow lo vuelve a esconder)
     // apertura MANUAL (desde «¿Cómo se juega?»): «Seguir» solo
     // cierra la tarjeta y devuelve al juego, sin encadenar
-    // nada — el jugador ya estaba jugando.
-    if (insManual) { insManual = false; return; }
-    // al tutorial solo si no se ha visto; el veterano va
-    // directo al juego, sin tutorial impuesto — y el piquero
-    // lo saluda al llegar a la escena (v23.7).
-    setTimeout(function () { if (!tutSeen()) tutStart(); else greet(); }, 150);
+    // nada — el jugador ya estaba jugando. El aviso se
+    // repinta con la tarjeta ya levantada: si el teléfono
+    // está en vertical, cubre la escena (o el tutorial si
+    // estuviera abierto detrás), como manda su regla.
+    if (insManual) {
+      insManual = false;
+      $("installVeil").hidden = true;
+      paintRotate();
+      return;
+    }
+    // Flujo automático: lo que sigue se decide y se MONTA con
+    // la tarjeta todavía puesta (flowAfterCards: el tutorial
+    // en landscape, o su retención con el aviso en portrait);
+    // solo entonces se levanta la tarjeta y se asienta el
+    // aviso — todo en la misma tarea, sin cuadro intermedio
+    // (v23.7.1: fuera el parpadeo del aviso antes del tutorial;
+    // en portrait el aviso sube UNA vez y se queda).
+    flowAfterCards();
+    $("installVeil").hidden = true;
+    paintRotate();
   });
 
   /* ════════════ MÓDULO 6.6 · AVISO DE LANDSCAPE (v23.6) ════════
@@ -3106,26 +3180,51 @@ function judgeFinals(finals) {
      nativa ajustada a la ventana visible, v20) — el aviso es
      una recomendación ENCIMA, no una rotación ni un bloqueo
      del motor: detrás de él la escena sigue viva.
-     CONDICIONES (las dos a la vez):
-       (a) el flujo de entrada ya terminó — bienvenida,
-           instalación y tutorial se usan en vertical sin que
-           el aviso se meta en medio (entryFlowBusy los mira);
+     CONDICIONES (v23.6; REGLA NUEVA en la corrección
+     v23.7.1, decisión de René del 2027-01-02: «La pantalla
+     de gira del teléfono se queda hasta que gires el
+     teléfono» — sin girar no hay tutorial):
+       (a) las TARJETAS de entrada van sin aviso — bienvenida
+           e instalación se usan en vertical (entryCardsUp
+           las mira); el tutorial YA NO espera fuera: el
+           aviso tiene PRIORIDAD sobre él;
        (b) la ventana visible es portrait (viewportSize, la
            misma medida guardada de la v13 que usa fitStage).
-     En landscape — teléfono acostado o escritorio — nunca
-     aparece. Se repinta en los mismos eventos que re-ajustan
-     la etapa (resize, orientationchange, visualViewport,
-     pageshow, load y pases diferidos) y en cada transición
-     del flujo (fin de flowStart, «Seguir», mostrar la
-     tarjeta a mano, abrir y cerrar el tutorial). */
+     Cumplidas las dos, el aviso está ARRIBA y se queda: su
+     única salida es el giro a landscape. Si el tutorial
+     está pendiente, NO arranca en portrait — queda retenido
+     (tutHeld) detrás del aviso y arranca al girar, desde su
+     primer paso. Si el jugador vuelve a portrait a mitad de
+     tutorial o de escena, el aviso regresa y lo cubre todo;
+     al volver el landscape, el tutorial sigue en el mismo
+     paso y la escena (y la carrera) intactos — el aviso
+     nunca reinicia ni pausa nada, solo cubre. En landscape
+     — teléfono acostado o escritorio — nunca aparece. Se
+     repinta en los mismos eventos que re-ajustan la etapa
+     (resize, orientationchange, visualViewport, pageshow,
+     load y pases diferidos) y en cada transición del flujo
+     (entregas entre tarjetas, mostrar la tarjeta a mano,
+     abrir, avanzar y cerrar el tutorial). */
   function entryFlowBusy() {
     return !$("veil").hidden || !$("installVeil").hidden || tutIdx >= 0;
   }
+  /* Solo las TARJETAS de entrada: la puerta del aviso. (No
+     confundir con entryFlowBusy, que incluye el tutorial y
+     sigue mandando en el ambiente del piquero y en el gancho
+     de QA, como en la v23.7.) */
+  function entryCardsUp() {
+    return !$("veil").hidden || !$("installVeil").hidden;
+  }
+  /* El tutorial pendiente RETENIDO por el aviso: se pone al
+     llegar el turno del tutorial con el teléfono en vertical
+     (flowAfterCards) y se suelta aquí, al girar a landscape:
+     el aviso se levanta y arranca lo que seguía. */
+  var tutHeld = false;
   function paintRotate() {
     var rv = $("rotateVeil");
     if (!rv) return;
-    var vp = viewportSize();
-    var show = vp.w > 0 && vp.h > vp.w && !entryFlowBusy();
+    var portrait = portraitNow();
+    var show = portrait && !entryCardsUp();
     if (show) {
       // el medallón viaja diferido como los demás: se copia la
       // referencia del velo (local o producción, según la copia)
@@ -3133,6 +3232,15 @@ function judgeFinals(finals) {
       if (rl && vl && !rl.getAttribute("src")) rl.setAttribute("src", vl.getAttribute("data-src"));
     }
     rv.hidden = !show;
+    // el giro a landscape con el tutorial retenido: se
+    // levanta el aviso y el tutorial arranca (tutStart →
+    // tutShow vuelve a pintar el aviso, ya en horizontal:
+    // queda abajo). Con una tarjeta abierta no se suelta:
+    // la retención es de DESPUÉS de las tarjetas.
+    if (!portrait && tutHeld && !entryCardsUp()) {
+      tutHeld = false;
+      tutStart();
+    }
   }
 
   /* ───────── arranque ───────── */
@@ -3185,7 +3293,6 @@ function judgeFinals(finals) {
   // un toque en la escena completa el conteo del premio al instante
   $("stage").addEventListener("pointerdown", finishCountUpNow);
   $("btnPlay").addEventListener("click", function () {
-    veil.hidden = true;
     // la marca se sigue escribiendo como registro de entrada;
     // desde la v23.6 no decide nada (la bienvenida volverá a
     // salir en la próxima carga igual).
@@ -3195,7 +3302,16 @@ function judgeFinals(finals) {
     // de la v23.6: instalación (siempre en el navegador de
     // teléfono; suprimida en standalone) y detrás el tutorial
     // si toca; el propio flujo decide qué abre, si algo.
-    setTimeout(flowStart, 400);
+    // v23.7.1: el flujo corre SINCRÓNICO y con la bienvenida
+    // AÚN MONTADA — lo que sigue (la tarjeta de instalación,
+    // el tutorial o la retención con el aviso) queda puesto
+    // ANTES de levantarla, en la misma tarea: la escena nunca
+    // se asoma entre tarjetas (la v23.7 la escondía al toque
+    // y montaba lo siguiente 400 ms después: el destello que
+    // René cazó en su grabación).
+    flowStart();
+    veil.hidden = true;
+    paintRotate();   // asienta el aviso para el estado entregado (con tarjeta o tutorial montados, queda fuera; en la escena en vertical, arriba)
   });
 
   /* Medición de instalaciones (de la v16): la primera apertura en
@@ -3254,7 +3370,8 @@ function judgeFinals(finals) {
                       },
                       rotateState: function () {
                         return { visible: !$("rotateVeil").hidden,
-                                 busy: entryFlowBusy() };
+                                 busy: entryFlowBusy(),
+                                 held: tutHeld };
                       },
                       // v23.7 · paquete «a jugar más»: repertorio de
                       // frases y datos, plantillas, regla del poste,

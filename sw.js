@@ -214,8 +214,22 @@
 // nuevas del Piquero (seis verbatim, dos como plantilla
 // con el número real). El motor, el juez y el sonido no
 // cambian.
+// La v23.7.1 (2027-01-02) fuerza el refresco tras la
+// CORRECCIÓN DE LOS DOS DESTELLOS que René cazó en su
+// grabación de la v23.7 en prueba: las entregas entre
+// tarjetas de la entrada ahora montan la cobertura
+// siguiente antes de levantar la actual (cobertura
+// continua, sin temporizadores ni escena desnuda entre
+// tarjetas), y el aviso de landscape gana PRIORIDAD sobre
+// el tutorial por decisión suya del mismo día («La
+// pantalla de gira del teléfono se queda hasta que gires
+// el teléfono»): terminadas las tarjetas, en portrait el
+// aviso está arriba y se queda, el tutorial pendiente no
+// arranca hasta girar, y al volver a vertical a mitad de
+// tutorial o de escena el aviso regresa y todo continúa
+// intacto al acostarlo. Nada más cambia.
 
-const CACHE_NAME = "pica-escena-prototipo-v23-7";
+const CACHE_NAME = "pica-escena-prototipo-v23-7-1";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
