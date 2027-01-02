@@ -180,8 +180,26 @@
 // de «¿Cómo se juega?». El esquema de cachés no cambia:
 // mismo nombre por versión, la nueva precarga lo suyo
 // como las anteriores.
+// La v23.6 (2027-01-01) fuerza el refresco tras las
+// INSTRUCCIONES DE ENTRADA de René (dictadas con fotos):
+// la bienvenida sale SIEMPRE en cada carga (la marca
+// picaspr_bienvenida_v2 deja de ser puerta) y la tarjeta
+// de instalación sale SIEMPRE tras ella en el flujo del
+// navegador de teléfono (la puerta de una sola vez de
+// picaspr_instalar_v1 sale; en standalone sigue
+// suprimida) — orden cerrado: bienvenida → instalación →
+// escena, con el tutorial de primera vez detrás de las
+// dos tarjetas. Y entra el AVISO DE LANDSCAPE: con la
+// escena activa y el teléfono en vertical, una pantalla
+// de la casa recomienda girar («Gira tu teléfono»), sin
+// botón de cerrar, y se quita sola al llegar el landscape
+// — instrucción nueva que DEROGA la línea de la spec del
+// 2026-12-28 «sin avisos de giro»; la presentación de la
+// escena no cambia. Las esquinas blancas del logo en las
+// dos tarjetas se recortan por CSS (el asset no se toca).
+// El motor, el juez, el sonido y la analítica no cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v23-5";
+const CACHE_NAME = "pica-escena-prototipo-v23-6";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",

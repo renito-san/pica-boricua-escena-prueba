@@ -551,7 +551,13 @@
     border-radius:22px; padding:28px 30px; max-width:430px; text-align:center;
     box-shadow:0 22px 50px rgba(0,0,0,.55);
   }
-  #veil img{ width:110px; height:110px; object-fit:contain; }
+  /* El logo trae las esquinas en BLANCO sobre la tarjeta verde
+     (el medallón es una pastilla redondeada dentro de un lienzo
+     blanco; medido sobre logo.webp: su radio de esquina es
+     ≈14.7% del lienzo). Desde la v23.6 la imagen se recorta
+     con border-radius:15% + overflow:hidden — SOLO CSS, el
+     asset no se toca — y las esquinas blancas desaparecen. */
+  #veil img{ width:110px; height:110px; object-fit:contain; border-radius:15%; overflow:hidden; }
   #veil h1{ margin:10px 0 6px; font-size:29px; }
   #veil p{ margin:0 0 18px; font-size:16.5px; line-height:1.5; opacity:.94; }
   #btnPlay{
@@ -608,7 +614,7 @@
     margin-left:8px; vertical-align:2px; white-space:nowrap;
   }
   .insMine[hidden]{ display:none; }
-  #installVeil img{ width:110px; height:110px; object-fit:contain; }
+  #installVeil img{ width:110px; height:110px; object-fit:contain; border-radius:15%; overflow:hidden; }
   #installVeil h1{ margin:10px 0 6px; font-size:27px; }
   #installVeil p{ margin:0 0 14px; font-size:16.5px; line-height:1.5; opacity:.94; }
   #installVeil ol{
@@ -641,6 +647,48 @@
     #installVeil ol{ font-size:14.5px; }
     #btnInstallGo{ font-size:18px; padding:11px 28px; margin-top:12px; }
   }
+
+  /* ════════ aviso de landscape (v23.6) ════════
+     Instrucción de René (2027-01-01) que DEROGA la línea de
+     la spec del 2026-12-28 «sin avisos ni textos de gira el
+     teléfono»: la mejor forma de ver y jugar Pica Boricua es
+     en horizontal, así que con el teléfono en vertical esta
+     pantalla — la misma tarjeta verde de la casa, con su
+     medallón — cubre la ESCENA y recomienda girarlo. «Casi
+     obliga»: no trae botón de cerrar; girar el teléfono es
+     la salida, y al llegar el landscape se quita sola (la
+     lógica vive en el módulo 6.6 de la app). Solo aparece
+     con el flujo de entrada terminado: bienvenida,
+     instalación y tutorial se usan en vertical sin que el
+     aviso se meta en medio. El telefonito de contorno crema
+     se gira solo como pista visual (quieto a 90° si el
+     sistema pide menos movimiento). */
+  #rotateVeil{
+    position:fixed; inset:0; z-index:68; background:rgba(3,24,12,.94);
+    display:flex; align-items:center; justify-content:center; padding:22px;
+  }
+  #rotateVeil[hidden]{ display:none; }
+  #rotateVeil .card{
+    background:linear-gradient(180deg,#0d5a30,#073a1f); border:2px solid rgba(255,210,63,.6);
+    border-radius:22px; padding:28px 30px; max-width:430px; text-align:center;
+    box-shadow:0 22px 50px rgba(0,0,0,.55);
+  }
+  #rotateVeil img{ width:110px; height:110px; object-fit:contain; border-radius:15%; overflow:hidden; }
+  #rotateVeil h1{ margin:10px 0 6px; font-size:29px; }
+  #rotateVeil p{ margin:0 0 6px; font-size:16.5px; line-height:1.5; opacity:.94; }
+  .rotPhone{
+    width:40px; height:68px; border:3px solid #f3e9c8; border-radius:9px;
+    margin:18px auto 6px; position:relative;
+    animation:rotHint 2.2s ease-in-out infinite alternate;
+  }
+  .rotPhone::after{
+    content:""; position:absolute; left:50%; bottom:5px; width:14px; height:3px;
+    margin-left:-7px; border-radius:2px; background:#f3e9c8;
+  }
+  @keyframes rotHint{ from{ transform:rotate(0deg); } to{ transform:rotate(90deg); } }
+  @media (prefers-reduced-motion: reduce){
+    .rotPhone{ animation:none; transform:rotate(90deg); }
+  }
   #confetti{ position:fixed; inset:0; z-index:65; pointer-events:none; }
 </style>
 </head>
@@ -655,7 +703,18 @@
        ningún texto de «gira el teléfono». UNA SOLA presentación
        (ampliación v15): la escena integrada es la misma en toda
        configuración — el modo compacto salió del código, no
-       quedó escondido. -->
+       quedó escondido.
+       ACTUALIZACIÓN v23.6 (2027-01-01, instrucciones de René
+       con fotos): esa línea de «sin avisos» queda DEROGADA en
+       dos puntos — (1) la ENTRADA gana dos tarjetas que salen
+       SIEMPRE en cada carga, en este orden: bienvenida →
+       instalación (en standalone, suprimida) → escena, con el
+       tutorial de primera vez detrás de las dos; (2) sobre la
+       ESCENA ya activa, con el teléfono en vertical, vive el
+       AVISO DE LANDSCAPE (#rotateVeil): recomienda girar y no
+       trae botón de cerrar. La presentación de la escena en
+       sí NO cambia: sigue landscape nativa, sin rotación CSS,
+       ajustada a la ventana visible. -->
 
   <div class="game" id="game">
     <section class="scene-card" id="sceneCard">
@@ -781,10 +840,13 @@
     </div>
   </div>
 
-  <!-- mensaje de instalación (v23.3 · v23.4 · v23.5): tras la
-       bienvenida y antes del tutorial si toca — una sola vez ante
-       todo jugador que no lo haya visto, nuevo o veterano, y solo
-       en teléfono. UNA sola versión del mensaje en toda la app
+  <!-- mensaje de instalación (v23.3 · v23.4 · v23.5 · v23.6):
+       tras la bienvenida y antes del tutorial si toca — desde
+       la v23.6 sale SIEMPRE en cada entrada del navegador de
+       teléfono (la puerta de una sola vez de picaspr_instalar_v1
+       salió; la clave se sigue escribiendo pero ya no se
+       consulta), y solo se suprime en standalone, donde ya no
+       hace falta. UNA sola versión del mensaje en toda la app
        (decisión de René, v23.5): las DOS plataformas juntas, en
        dos secciones rotuladas; la del jugador va primero y
        marcada «TU TELÉFONO» (el JS reordena y marca), y la nota
@@ -820,6 +882,22 @@
         </section>
       </div>
       <button id="btnInstallGo" type="button">Seguir</button>
+    </div>
+  </div>
+
+  <!-- aviso de landscape (v23.6): cubre la ESCENA cuando el
+       teléfono está en vertical y el flujo de entrada ya
+       terminó — recomienda girar y NO trae botón de cerrar:
+       girar es la salida y al llegar el landscape se quita
+       solo. Durante bienvenida, instalación y tutorial no
+       aparece (esas pantallas se usan en vertical). La lógica
+       vive en el módulo 6.6 de la app (paintRotate). -->
+  <div id="rotateVeil" hidden>
+    <div class="card">
+      <img id="rotLogo" alt="Pica Boricua">
+      <h1>Gira tu teléfono</h1>
+      <p>Pica Boricua se ve y se juega mejor en horizontal.</p>
+      <div class="rotPhone" aria-hidden="true"></div>
     </div>
   </div>
   <canvas id="confetti" hidden></canvas>
@@ -982,6 +1060,29 @@ function judgeFinals(finals) {
    ofrece «Añadir a pantalla de inicio» en la hoja de
    Compartir (al abrir desde el navegador de otra app hay que
    abrir picaboricua.com en Safari y compartir otra vez).
+   AJUSTE v23.6 (2027-01-01, instrucciones de René dictadas
+   con fotos): la ENTRADA queda fija y se repite en cada
+   carga — (1) la BIENVENIDA sale SIEMPRE (primera, segunda,
+   tercera vez: la marca picaspr_bienvenida_v2 deja de
+   consultarse como puerta; se sigue escribiendo al entrar,
+   como registro); (2) la tarjeta de INSTALACIÓN sale
+   SIEMPRE también, tras la bienvenida y antes de la escena,
+   en el flujo del navegador de teléfono (la puerta de una
+   sola vez de picaspr_instalar_v1 sale igual; en standalone
+   la tarjeta sigue suprimida, como la diseñó la v23.3);
+   (3) el orden de entrada es cerrado: bienvenida →
+   instalación → escena, con el tutorial de primera vez
+   detrás de las dos tarjetas; (4) entra el AVISO DE
+   LANDSCAPE (módulo 6.6): con la escena activa y el
+   teléfono en vertical, una pantalla de la casa cubre la
+   escena y recomienda girar — sin botón de cerrar, «casi
+   obliga» — y se quita sola al llegar el landscape. Esta
+   instrucción DEROGA la línea de la spec del 2026-12-28
+   «sin avisos ni textos de gira el teléfono»; la
+   presentación de la escena (landscape nativa, v20) no
+   cambia. Y las esquinas blancas del logo en las dos
+   tarjetas se recortan por CSS (border-radius sobre la
+   imagen; el asset no se toca).
    ════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -2348,6 +2449,10 @@ function judgeFinals(finals) {
          landscape en un teléfono vertical), SIN avisos, SIN
          puertas, SIN textos de «gira el teléfono». Al acostar
          el teléfono, llena el área visible, derecha.
+         (v23.6: la línea de «sin avisos» quedó derogada por
+         instrucción nueva de René — sobre la escena ya activa
+         vive el aviso de landscape del módulo 6.6; ESTA
+         presentación, la de la etapa en sí, no cambia.)
        · El ajuste es contra la VENTANA VISIBLE, nunca contra
          la pantalla física: viewportSize() mide el área visible
          real (visualViewport con las guardas de la v13 — por
@@ -2555,12 +2660,14 @@ function judgeFinals(finals) {
     $("tutSkip").style.visibility = st.final ? "hidden" : "visible";
     $("tutLayer").hidden = false;
     tutPlace(st.target ? st.target() : null);
+    paintRotate();   // el tutorial es flujo de entrada: el aviso de landscape espera fuera
   }
   function tutStart() { if (tutIdx < 0) tutShow(0); }
   function tutEnd() {
     tutIdx = -1;
     $("tutLayer").hidden = true;
     tutMarkSeen();   // terminar o saltar: ya se enseñó, no vuelve solo
+    paintRotate();   // flujo de entrada terminado: en vertical, el aviso cubre la escena
   }
   $("tutNext").addEventListener("click", function () {
     snd("tac");
@@ -2623,7 +2730,21 @@ function judgeFinals(finals) {
      aparición automática de una sola vez se mantiene tal
      cual; lo nuevo es que la guía ya no depende de ella.
      Apertura manual: «Seguir» SOLO cierra la tarjeta y
-     devuelve al juego — nunca encadena el tutorial. */
+     devuelve al juego — nunca encadena el tutorial.
+     AJUSTE v23.6 (2027-01-01, instrucción de René): la
+     tarjeta sale SIEMPRE en el flujo del navegador — tras la
+     bienvenida (que también sale siempre) y antes de la
+     escena, en CADA entrada, sea la primera, la segunda o
+     la tercera. La puerta de una sola vez SALE:
+     installApplies() ya no consulta picaspr_instalar_v1. La
+     clave NO se renombra ni se borra: showInstall la sigue
+     escribiendo al mostrar la tarjeta, como registro de que
+     se enseñó — pero ninguna decisión depende ya de ella.
+     En standalone la tarjeta sigue suprimida (ya instalado:
+     no hay nada que enseñar), y en escritorio tampoco sale
+     (sin plataforma no hay flujo). La entrada permanente de
+     «¿Cómo se juega?» no cambia: abre la misma tarjeta
+     cuando el jugador quiera. */
   var INS_KEY = "picaspr_instalar_v1";
   function insSeen() {
     try { return !!localStorage.getItem(INS_KEY); } catch (e) { return true; }
@@ -2644,7 +2765,14 @@ function judgeFinals(finals) {
   function installApplies() {
     // v23.4: sin la condición del tutorial — la pantalla es de
     // quien no la haya visto, haya visto el tutorial o no.
-    return !insSeen() && !isStandalone() && !!installPlatform();
+    // v23.6: sin la condición de la marca tampoco — la tarjeta
+    // sale SIEMPRE en el flujo del navegador de teléfono; solo
+    // la suprime el standalone (ya instalado) o la ausencia de
+    // plataforma (escritorio). insSeen() ya no decide nada: la
+    // clave se sigue escribiendo como registro al mostrarse la
+    // tarjeta (ver showInstall) y el lector queda para ese
+    // registro, sin uso como puerta.
+    return !isStandalone() && !!installPlatform();
   }
   /* Cómo se abrió la tarjeta: false = el flujo automático de
      apertura; true = el jugador la pidió desde «¿Cómo se
@@ -2676,7 +2804,8 @@ function judgeFinals(finals) {
     var il = $("insLogo"), vl = $("veilLogo");
     if (il && vl && !il.getAttribute("src")) il.setAttribute("src", vl.getAttribute("data-src"));
     $("installVeil").hidden = false;
-    insMarkSeen();   // vista queda vista, salga como salga de ella
+    insMarkSeen();   // la marca se sigue escribiendo como registro (v23.6: ya no es puerta de nada)
+    paintRotate();   // con una tarjeta de entrada abierta, el aviso de landscape no se mete
   }
   /* La entrada permanente de «¿Cómo se juega?» (v23.5): se
      pinta solo donde la guía sirve — teléfono con pasos
@@ -2693,17 +2822,22 @@ function judgeFinals(finals) {
     closeSheet();
     setTimeout(function () { showInstall(true); }, 60);
   });
-  /* La puerta del flujo de apertura: bienvenida → instalación
-     (si el jugador no la ha visto) → tutorial (solo si no lo
-     ha visto). Si ninguno toca, no se abre nada y el jugador
-     queda en el juego. */
+  /* El flujo de apertura (v23.6, orden cerrado de René):
+     bienvenida (SIEMPRE) → instalación (SIEMPRE en el flujo
+     del navegador de teléfono; suprimida en standalone) →
+     tutorial (solo si no se ha visto) → la escena. Si nada
+     toca, el jugador queda en el juego. Al final se repinta
+     el aviso de landscape: si el flujo terminó y el teléfono
+     sigue en vertical, el aviso cubre la escena. */
   function flowStart() {
     if (installApplies()) { showInstall(); return; }
-    if (!tutSeen()) tutStart();
+    if (!tutSeen()) { tutStart(); return; }
+    paintRotate();
   }
   $("btnInstallGo").addEventListener("click", function () {
     snd("tac");
     $("installVeil").hidden = true;
+    paintRotate();   // flujo terminado en vertical → el aviso cubre la escena (si el tutorial abre, tutShow lo vuelve a esconder)
     // apertura MANUAL (desde «¿Cómo se juega?»): «Seguir» solo
     // cierra la tarjeta y devuelve al juego, sin encadenar
     // nada — el jugador ya estaba jugando.
@@ -2712,6 +2846,51 @@ function judgeFinals(finals) {
     // directo al juego, sin tutorial impuesto.
     setTimeout(function () { if (!tutSeen()) tutStart(); }, 150);
   });
+
+  /* ════════════ MÓDULO 6.6 · AVISO DE LANDSCAPE (v23.6) ════════
+     Instrucción de René (2027-01-01): «La mejor forma de ver
+     la aplicación Pica Boricua y el jugar es en forma
+     landscape. So casi obliga a la persona a que tenga que
+     ver el teléfono de forma landscape.» La pantalla
+     #rotateVeil — la tarjeta verde de la casa, con su
+     medallón — cubre la ESCENA y dice «Gira tu teléfono /
+     Pica Boricua se ve y se juega mejor en horizontal.» No
+     trae botón de cerrar: girar el teléfono es la salida, y
+     al llegar el landscape se quita sola. Esta instrucción
+     DEROGA la línea de la spec del 2026-12-28 («sin avisos,
+     sin puertas, sin textos de gira el teléfono»); la
+     presentación de la escena en sí no cambia (landscape
+     nativa ajustada a la ventana visible, v20) — el aviso es
+     una recomendación ENCIMA, no una rotación ni un bloqueo
+     del motor: detrás de él la escena sigue viva.
+     CONDICIONES (las dos a la vez):
+       (a) el flujo de entrada ya terminó — bienvenida,
+           instalación y tutorial se usan en vertical sin que
+           el aviso se meta en medio (entryFlowBusy los mira);
+       (b) la ventana visible es portrait (viewportSize, la
+           misma medida guardada de la v13 que usa fitStage).
+     En landscape — teléfono acostado o escritorio — nunca
+     aparece. Se repinta en los mismos eventos que re-ajustan
+     la etapa (resize, orientationchange, visualViewport,
+     pageshow, load y pases diferidos) y en cada transición
+     del flujo (fin de flowStart, «Seguir», mostrar la
+     tarjeta a mano, abrir y cerrar el tutorial). */
+  function entryFlowBusy() {
+    return !$("veil").hidden || !$("installVeil").hidden || tutIdx >= 0;
+  }
+  function paintRotate() {
+    var rv = $("rotateVeil");
+    if (!rv) return;
+    var vp = viewportSize();
+    var show = vp.w > 0 && vp.h > vp.w && !entryFlowBusy();
+    if (show) {
+      // el medallón viaja diferido como los demás: se copia la
+      // referencia del velo (local o producción, según la copia)
+      var rl = $("rotLogo"), vl = $("veilLogo");
+      if (rl && vl && !rl.getAttribute("src")) rl.setAttribute("src", vl.getAttribute("data-src"));
+    }
+    rv.hidden = !show;
+  }
 
   /* ───────── arranque ───────── */
   load();
@@ -2738,30 +2917,41 @@ function judgeFinals(finals) {
   window.addEventListener("load", fitStage);
   if (window.visualViewport) visualViewport.addEventListener("resize", fitStage);
   [150, 450, 1000].forEach(function (ms) { setTimeout(fitStage, ms); });
+  // el aviso de landscape (módulo 6.6) se repinta en los
+  // mismos eventos y pases que re-ajustan la etapa
+  window.addEventListener("resize", paintRotate);
+  window.addEventListener("orientationchange", paintRotate);
+  window.addEventListener("pageshow", paintRotate);
+  window.addEventListener("load", paintRotate);
+  if (window.visualViewport) visualViewport.addEventListener("resize", paintRotate);
+  [150, 450, 1000].forEach(function (ms) { setTimeout(paintRotate, ms); });
+  paintRotate();
   // fullscreen al primer toque, donde la API lo permita (una
   // vez, y en el evento «click» — ver askFullscreen)
   document.addEventListener("click", askFullscreen, { once: true });
   var veil = $("veil");
-  try {
-    if (localStorage.getItem(WELCOME_KEY)) veil.hidden = true;
-  } catch (e) {}
-  // CARGA DIFERIDA: el logo del velo solo se descarga cuando el
-  // velo se va a mostrar de verdad (la primera visita); quien ya
-  // lo vio nunca paga esos 140 KB.
-  if (!veil.hidden) {
-    var vl = $("veilLogo");
-    if (vl && !vl.getAttribute("src")) vl.setAttribute("src", vl.getAttribute("data-src"));
-  }
+  // v23.6: la bienvenida sale SIEMPRE, en cada carga — la
+  // marca picaspr_bienvenida_v2 ya NO se consulta para
+  // esconderla (era la puerta de «solo la primera vez»). El
+  // velo nace visible en la página y aquí se queda visible.
+  // CARGA DIFERIDA: el logo del velo se descarga al arrancar,
+  // porque el velo se va a mostrar siempre; la caché del SW
+  // lo sirve sin red desde la segunda visita.
+  var vl = $("veilLogo");
+  if (vl && !vl.getAttribute("src")) vl.setAttribute("src", vl.getAttribute("data-src"));
   // un toque en la escena completa el conteo del premio al instante
   $("stage").addEventListener("pointerdown", finishCountUpNow);
   $("btnPlay").addEventListener("click", function () {
     veil.hidden = true;
+    // la marca se sigue escribiendo como registro de entrada;
+    // desde la v23.6 no decide nada (la bienvenida volverá a
+    // salir en la próxima carga igual).
     try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
     snd("manigueta");
-    // tras entrar a la escena corre el flujo de apertura
-    // (instalación si el jugador no la ha visto — v23.4: sea
-    // nuevo o veterano — y detrás el tutorial si toca); el
-    // propio flujo decide qué abre, si algo.
+    // tras la bienvenida corre el flujo de apertura cerrado
+    // de la v23.6: instalación (siempre en el navegador de
+    // teléfono; suprimida en standalone) y detrás el tutorial
+    // si toca; el propio flujo decide qué abre, si algo.
     setTimeout(flowStart, 400);
   });
 
@@ -2796,13 +2986,12 @@ function judgeFinals(finals) {
       })();
     } catch (e) { /* la medición nunca rompe el arranque */ }
   })();
-  // Flujo de apertura para quien ya vio el velo en versiones
-  // anteriores (su velo no sale y no hay «¡A jugar!» que lo
-  // lance): abre solo tras el arranque — el mensaje de
-  // instalación si el jugador no lo ha visto (v23.4: también
-  // el veterano del tutorial) y el tutorial si nunca se vio.
-  // En un perfil limpio manda el botón del velo (ver btnPlay).
-  if (veil.hidden) setTimeout(flowStart, 600);
+  // v23.6: ya no hay arranque automático del flujo — la
+  // bienvenida sale SIEMPRE y el flujo de apertura lo lanza
+  // siempre su botón «¡A jugar!» (ver btnPlay). El antiguo
+  // atajo para quien «ya vio el velo» (flowStart a los 600 ms
+  // con el velo escondido) desaparece con la puerta que lo
+  // hacía posible.
 
   // ganchos de prueba (no visibles): permiten conducir una carrera en QA
   window.__picaV2 = { state: state, horsePos: horsePos, placeCaballo: placeCaballo,
@@ -2819,6 +3008,10 @@ function judgeFinals(finals) {
                                  applies: installApplies(),
                                  entryVisible: (function () { var b = $("btnInstallHelp"); return b ? !b.hidden : null; })(),
                                  flag: (function () { try { return localStorage.getItem(INS_KEY); } catch (e) { return null; } })() };
+                      },
+                      rotateState: function () {
+                        return { visible: !$("rotateVeil").hidden,
+                                 busy: entryFlowBusy() };
                       },
                       countersState: function () { return counters; } };
 })();
