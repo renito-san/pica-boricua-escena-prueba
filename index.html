@@ -274,7 +274,7 @@
     box-shadow:0 -10px 22px rgba(0,0,0,.42), inset 0 3px 0 rgba(255,220,150,.35);
     padding:10px 26px 0;
   }
-  .signs-row{ display:flex; gap:14px; height:96px; }
+  .signs-row{ display:flex; gap:14px; height:96px; position:relative; z-index:1; }
   .sign{
     flex:1 1 0; position:relative; cursor:pointer; text-align:center;
     border:3px solid #40250c; border-radius:11px; color:var(--crema);
@@ -338,9 +338,16 @@
     transition:transform .15s ease, box-shadow .15s ease;
   }
   /* el blanco tocable se extiende sobre la franja de tiza (sin nada
-     interactivo ahí): la ficha dibujada mide 76 px de etapa y su
-     toque efectivo llega a ~104 px */
-  .domino-chip::after{ content:""; position:absolute; left:-4px; right:-4px; top:-29px; bottom:0; }
+     interactivo ahí) y un poco hacia abajo y los lados: la ficha
+     dibujada mide 76 px de etapa y su CAJA DE TOQUE llega a
+     154 px de alto × (ancho + 12) de etapa — v23.7, medida de
+     René: mínimo 48×48 px CSS en el teléfono landscape (a la
+     escala de 844×390, 0.3125, son 48.1 px de alto). La banda
+     superior del blanco cruza la franja de tiza y roza el borde
+     inferior de la fila de letreros; esa fila va con z-index
+     propio (.signs-row) para quedarse con los toques de SU borde
+     — el blanco de la ficha solo manda donde no hay otra cosa. */
+  .domino-chip::after{ content:""; position:absolute; left:-6px; right:-6px; top:-66px; bottom:-12px; }
   .domino-chip .cv{ font-size:41px; font-weight:900; letter-spacing:.01em; }
   .domino-chip .cp{ display:grid; grid-template-columns:repeat(2,9px); grid-auto-rows:9px; gap:3.5px; opacity:.75; }
   .domino-chip .cp i{ width:8px; height:8px; border-radius:50%; background:#2a2a2a; display:block; }
@@ -446,6 +453,18 @@
     text-shadow:0 2px 0 rgba(30,15,0,.55);
   }
   .btn-again.show{ display:block; }
+  /* la regla del poste, enseñada bajo el resultado (v23.7): una
+     línea generada del resultado real de la carrera */
+  #resultPanel .rrule{ font-size:26px; font-style:italic; color:#5a3a12; margin-top:6px; }
+  /* compartir el gane por WhatsApp / Web Share (v23.7) */
+  .btn-share{
+    display:block; width:100%; margin-top:14px; cursor:pointer;
+    border:3px solid #052a16; border-radius:12px; color:#eafff1;
+    background:linear-gradient(180deg,#0d5a30,#084023);
+    box-shadow:inset 0 2px 0 rgba(160,255,190,.35), 0 5px 9px rgba(0,0,0,.3);
+    font-size:29px; font-weight:900; padding:14px;
+    text-shadow:0 2px 0 rgba(0,30,10,.55);
+  }
   #noteSheet .hist{ font-size:27.5px; line-height:1.5; }
   #noteSheet .hist h4,#noteSheet details.note summary{
     margin:0 0 7px; font-size:24px; letter-spacing:.13em; color:#8a6d35; font-weight:900;
@@ -781,7 +800,7 @@
           <div class="ns-cols">
             <div class="ns-col-main">
               <div id="resultPanel" aria-live="polite"></div>
-              <button class="btn-again" id="btnAgain" type="button">↻ Otra vez la misma jugada</button>
+              <button class="btn-again" id="btnAgain" type="button">↻ Repetir jugada</button>
             </div>
             <div class="ns-col-hist">
               <div class="hist" id="histBox"><h4>HISTORIAL</h4><div id="histRows"></div></div>
@@ -1083,6 +1102,30 @@ function judgeFinals(finals) {
    cambia. Y las esquinas blancas del logo en las dos
    tarjetas se recortan por CSS (border-radius sobre la
    imagen; el asset no se toca).
+   AJUSTE v23.7 (2027-01-02): el paquete «A JUGAR MÁS» que
+   René aprobó («Aplica tus recomendaciones») sobre la
+   v23.6, SIN tocar su flujo de entrada: (1) «Repetir
+   jugada» — el viejo «Otra vez» que CORRÍA la jugada al
+   tocarlo (y se deshabilitaba si el jugador componía otra,
+   punto 13 de la auditoría) pasa a RE-COMPONER la jugada
+   anterior y dejarla puesta, lista para «¡A CORRER!»; se
+   ofrece solo con jugada anterior y saldo que la cubra;
+   (2) la caja de toque de las fichas de monto llega al
+   mínimo de 48×48 px CSS en el teléfono landscape (medida
+   de René; el dibujo no cambia — crece el blanco tocable);
+   (3) «Compartir mi gane» tras ganar: imagen de canvas de
+   la casa y Web Share con archivo, o WhatsApp (wa.me) si
+   el navegador no comparte archivos — el texto dice
+   «(ficticios)» y «gratis», la sinceridad de la casa, y
+   suma el evento GoatCounter «compartir»; (4) los tres
+   DATOS CURIOSOS verificados del expediente entran al
+   repertorio ambiental (de vez en cuando, solo en reposo);
+   (5) el resultado ENSEÑA la regla del poste con una línea
+   generada del resultado real; (6) las ocho frases nuevas
+   del Piquero que dictó René: seis verbatim a sus pools y
+   dos como plantilla con el número real («¡Se pegó el
+   {N}!» al detenerse pegado a la marca; «¿Otra vez el
+   {N}?» cuando un número gana dos carreras seguidas).
    ════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -1139,6 +1182,8 @@ function judgeFinals(finals) {
   };
   var horsePos = {};       // num → vueltas recorridas (float), como el motor
   var lastBet = null, lastRace = null, starting = false;
+  var lastWin = null;        // v23.7: { prize, num } de la última carrera ganada (para compartir)
+  var raceSeq = 0;           // v23.7: sello de carrera — guarda las frases diferidas de la definición
   var betDirty = false;    // el jugador compuso OTRA jugada tras la última liquidación
   var raceSkipAsked = false, rafId = null;
 
@@ -1509,7 +1554,13 @@ function judgeFinals(finals) {
 
   /* ───────── globo del piquero ───────── */
   var bubble = $("bubble"), bubbleText = $("bubbleText"), bubbleEcho = $("bubbleEcho");
-  function say(txt, echoNum) {
+  // v23.7: el globo se «reclama» con la primera cosa que el
+  // juego dice que NO es el saludo de llegada — el saludo
+  // tardío (entra a los ~400 ms del flujo) jamás pisa el
+  // anuncio de una jugada que el jugador ya compuso.
+  var bubbleClaimed = false;
+  function say(txt, echoNum, esSaludo) {
+    if (!esSaludo) bubbleClaimed = true;
     bubbleText.textContent = txt;
     // ECO GRANDE: al tocar una casilla el piquero canta el número en
     // grande («¡El 4!») junto al texto — la confirmación de un
@@ -1517,6 +1568,49 @@ function judgeFinals(finals) {
     if (echoNum) { bubbleEcho.textContent = "¡El " + echoNum + "!"; bubbleEcho.hidden = false; }
     else bubbleEcho.hidden = true;
     bubble.classList.remove("pop"); void bubble.offsetWidth; bubble.classList.add("pop");
+  }
+
+  /* ════════════ FRASES DEL PIQUERO · repertorio v23.7 ════════
+     Las ocho frases que dictó René el 2027-01-02 (archivo
+     FRASES-PIQUERO-2027-01-02.md): seis entran VERBATIM a sus
+     pools y dos como PLANTILLA con el número real de la
+     carrera. Y los tres DATOS CURIOSOS verificados del
+     expediente (DATOS-CURIOSOS-2027-01-02.md, sección
+     «Sustitutos verificados» — los tres originales que trajo
+     René no constaban en la investigación y NO entran) se
+     suman al repertorio ambiental: salen de vez en cuando,
+     solo en reposo, nunca durante la narración de la carrera
+     ni encima de un resultado. */
+  var FRASE_SALUDOS = [
+    "La mesa está caliente… ¿a qué número le vas, mi gente?",
+    "Buenas noches desde la caseta. Aquí se juega limpio… y se pierde limpio también.",
+    "¡Qué noche! La pica está que arde."
+  ];
+  var FRASE_DEF_CUIDADO = "Cuidado con el que se pasa… aquí no se perdona.";
+  var FRASE_DEF_ARRIESGA = "El que no arriesga no gana… y el que se pasa, tampoco.";
+  var FRASE_AMBIENTE = "Tranquilo, que el saldo es de mentira… pero la emoción es de verdad.";
+  var DATOS_CURIOSOS = [
+    "¿Sabías que la pica solo es legal en fiestas patronales o festivales autorizados — máximo 15 días al año? Lo dice la Ley 25 de 1927.",
+    "El que manda es el poste: lo que se mide contra la marca blanca no es la nariz del caballo — es su ‘ombligo’, el tubo que lo sostiene.",
+    "Los 24 caballitos no corren con motor: el piquero le da a la manigueta y cada uno se va deteniendo por su propia inercia."
+  ];
+  // el repertorio ambiental rota EN ORDEN: los tres datos y
+  // las dos frases de ambiente se turnan, «de vez en cuando»
+  var AMBIENTE_ROT = DATOS_CURIOSOS.concat([FRASE_AMBIENTE, FRASE_SALUDOS[2]]);
+  function frasePego(n) { return "¡Se pegó el " + n + "! Ese caballo sabía lo que hacía."; }
+  function fraseOtraVez(n) { return "¿Otra vez el " + n + "? Ese número te tiene en la mira."; }
+  /* LA REGLA DEL POSTE, enseñada en el resultado (v23.7): la
+     línea se genera del resultado REAL — el ganador y la
+     lista de pasados de ESTA carrera; sin números inventados. */
+  function reglaPoste(winner, passed) {
+    if (passed && passed.length >= 24) return "Todos se pasaron de la marca — no gana nadie.";
+    return "El poste del " + winner + " quedó más cerca de la marca sin pasarse — por eso gana.";
+  }
+  /* el saludo al llegar a la escena: una frase del pool, al
+     azar — SOLO si el globo sigue libre (ver bubbleClaimed) */
+  function greet() {
+    if (bubbleClaimed) return;
+    say(FRASE_SALUDOS[Math.floor(Math.random() * FRASE_SALUDOS.length)], 0, true);
   }
 
   /* ───────── la carrera en CANVAS (v12) ─────────
@@ -1862,16 +1956,23 @@ function judgeFinals(finals) {
     if (on) syncChips();
     refreshPlaca();
   }
-  /* «Otra vez la misma jugada» NUNCA pisa una jugada distinta ya
-     compuesta (auditoría, punto 13): si el jugador compuso otra
-     jugada tras liquidar, el botón queda deshabilitado con su razón
-     escrita; repetir exige que la mesa esté como quedó al liquidar. */
+  /* «REPETIR JUGADA» (v23.7 — paquete aprobado por René):
+     sustituye al «Otra vez» anterior, que al tocarlo CORRÍA la
+     jugada al instante y se deshabilitaba con su razón si el
+     jugador componía otra (punto 13 de la auditoría — esa
+     conducta queda derogada por la spec nueva). Ahora el
+     botón se OFRECE solo cuando existe una jugada anterior y
+     el saldo la cubre entera; sin jugada anterior (primera
+     carrera de la sesión) o sin saldo, NO aparece. Un toque
+     RE-COMPONE la jugada de la carrera anterior en la mesa y
+     la deja puesta, lista para «¡A CORRER!» — nunca corre
+     sola. La jugada guardada ya nació validada contra los
+     topes de su tipo, así que re-componerla los respeta. */
   function refreshAgainBtn() {
     var btn = $("btnAgain");
     if (!btn) return;
-    var blocked = !!(lastBet && betDirty);
-    btn.disabled = blocked;
-    btn.textContent = blocked ? "↻ Otra vez… (ya compusiste otra jugada)" : "↻ Otra vez la misma jugada";
+    var offered = !!lastBet && !state.racing && !starting && state.balance >= lastBet.amount;
+    btn.classList.toggle("show", offered);
   }
   function renderHistory() {
     var box = $("histRows");
@@ -1982,6 +2083,7 @@ function judgeFinals(finals) {
     return a;
   }
   function runRace(bet) {
+    raceSeq++;
     state.racing = true;
     snd("manigueta");
     tocVar.ensure();
@@ -2067,7 +2169,7 @@ function judgeFinals(finals) {
     var reduced = reducedMotion();
     var vClock = 0, lastNow = null, skipShown = false;
     raceSkipAsked = false;
-    var saidStart = false, saidMid = false, saidDale = false, saidNear = false;
+    var saidStart = false, saidMid = false, saidDale = false, saidNear = false, saidCuidado = false;
     var saidLane = {}, saidPass = {}, zoomed = false;
     var prevPos = {}, hitstopStart = null, hitstopDone = false;
     say("¡Nadie más! Acomodando los caballitos…");
@@ -2155,6 +2257,17 @@ function judgeFinals(finals) {
         for (var m = 1; m <= 24; m++) {
           if (!saidPass[m] && racePlan.passedSet[m] && rtNow >= racePlan.stopT[m]) {
             saidPass[m] = true; say("¡Se pasó el " + m + "!");
+            // FRASE DE DEFINICIÓN de René (v23.7): tras el PRIMER
+            // pasado de la carrera, el piquero suelta su aviso —
+            // diferido para no pisar el «¡Se pasó el N!» y con
+            // guarda de carrera: si esta ya liquidó, no sale.
+            if (!saidCuidado) {
+              saidCuidado = true;
+              var seqCuidado = raceSeq;
+              setTimeout(function () {
+                if (state.racing && raceSeq === seqCuidado) say(FRASE_DEF_CUIDADO);
+              }, 1500);
+            }
           }
         }
         if (!saidNear && rtNow >= racePlan.stopT[racePlan.winner] && racePlan.gaps[racePlan.winner] <= 4) {
@@ -2179,6 +2292,10 @@ function judgeFinals(finals) {
     state.racing = false;
     $("btnSkip").hidden = true;
     raceSkipAsked = false;
+    // el ganador de la carrera ANTERIOR (para la plantilla
+    // «¿Otra vez el {N}?» de la v23.7): se lee del historial
+    // ANTES de que esta carrera lo encabece.
+    var prevWinner = state.history.length ? state.history[0].winner : 0;
     lastBet = { type: bet.type, selection: bet.selection.slice(), desc: bet.desc, amount: bet.amount, anchor: bet.anchor || 0 };
     betDirty = false; refreshAgainBtn();
     // el ganador se tiñe de dorado, los pasados se apagan y el
@@ -2213,9 +2330,11 @@ function judgeFinals(finals) {
       if (state.balance >= CAP) state.balance = CAP;
       var credited = round2(state.balance - prevShown);
       delta = round2(credited - bet.amount);
+      lastWin = { prize: credited, num: winner };   // v23.7: el gane compartible, con sus valores reales
       msg = "¡Págale el " + winner + "! El " + winner + " quedó pegao a la línea. ¡Tu jugada pegó!";
       if (credited < credit) msg += " ¡Llegaste al tope de $1,000!";
     } else {
+      lastWin = null;
       delta = -bet.amount;
       // LÍNEA ÉTICA (estudio game-dev, área 1.2): fuera el «la
       // próxima es tuya» — es un empujón a perseguir la pérdida.
@@ -2227,11 +2346,25 @@ function judgeFinals(finals) {
       var closeTxt = (myBest <= 7) ? " ¡Esa estuvo cerca!" : " ¡Así es la pica!";
       msg = "¡Salió el " + winner + "! Quedó más cerca de la meta sin pasarse. " +
         "Tu jugada era " + bet.desc + "." + closeTxt;
+      // FRASE DE RESULTADO de René (v23.7): si uno de TUS
+      // caballitos se pasó de la marca, el piquero cierra con
+      // su sentencia — «…y el que se pasa, tampoco».
+      if (bet.selection.some(function (sn3) { return passed.indexOf(sn3) >= 0; })) {
+        msg += " " + FRASE_DEF_ARRIESGA;
+      }
       if (state.balance <= 0) {
         state.balance = START_BALANCE;
         msg += " Te quedaste sin fichas, pero la casa te repone $50.00 pa' que sigas jugando.";
       }
     }
+    // PLANTILLAS de René (v23.7): disparan SOLO en su
+    // condición, con el número real de ESTA carrera — el
+    // «pegó» usa el mismo umbral de cercanía que el juego ya
+    // usa para cantar «casi en la línea» (gap del ganador ≤ 4),
+    // y el «otra vez» exige el mismo ganador dos carreras
+    // seguidas.
+    if (gaps[winner] >= 0 && gaps[winner] <= 4) msg = frasePego(winner) + " " + msg;
+    if (prevWinner && winner === prevWinner) msg += " " + fraseOtraVez(winner);
     state.history.unshift({ desc: capDesc(bet), winner: winner, amount: bet.amount, delta: delta });
     state.history = state.history.slice(0, 12);
     state.stats.races++;
@@ -2280,7 +2413,14 @@ function judgeFinals(finals) {
       'Tu jugada: ' + bet.desc + " · " + money(bet.amount) + " → " +
       (won ? '<span class="delta-pos">+' + money(delta + bet.amount).replace("$", "$") + " de premio · neto +" + money(delta) + "</span>"
            : '<span class="delta-neg">−' + money(bet.amount) + "</span>") +
-      "<br>Saldo: " + money(state.balance);
+      "<br>Saldo: " + money(state.balance) +
+      // v23.7: el resultado ENSEÑA la regla del poste — la
+      // línea sale del resultado real (ganador y pasados de
+      // esta carrera), y tras un gane va el botón de compartir.
+      '<div class="rrule">' + reglaPoste(winner, passed) + "</div>" +
+      (won ? '<button class="btn-share" id="btnShare" type="button">Compartir mi gane</button>' : "");
+    var btnShareEl = $("btnShare");
+    if (btnShareEl) btnShareEl.addEventListener("click", shareWin);
     setTimeout(function () {
       // la salida del zoom la conduce zoomOutStart (v21): anima el
       // regreso repintando el canvas en cada frame — quitar la
@@ -2301,7 +2441,7 @@ function judgeFinals(finals) {
       renderStatsLine(); renderHistory();
       setControlsEnabled(true);
       $("btnCorrer").textContent = "¡A CORRER!";
-      $("btnAgain").classList.toggle("show", !!(lastBet && state.balance >= lastBet.amount));
+      lastActivityAt = Date.now();   // v23.7: el reposo ambiental se mide desde la liquidación
       refreshAgainBtn();
       // CELEBRACIÓN POR MÚLTIPLO (rec. 1.4): la fiesta escala con
       // el premio — el número (20×) no celebra como la línea (4×)
@@ -2341,6 +2481,98 @@ function judgeFinals(finals) {
     requestAnimationFrame(step);
   }
 
+  /* ════════════ AMBIENTE DEL PIQUERO (v23.7) ════════
+     De vez en cuando, con la mesa en reposo, el piquero
+     suelta una línea del repertorio ambiental (los datos
+     curiosos verificados y las frases de ambiente, en
+     rotación). SOLO en reposo de verdad: sin carrera en
+     curso, sin flujo de entrada abierto, sin el aviso de
+     landscape encima, y con al menos 22 s desde el último
+     toque o desde la última liquidación — nunca durante la
+     narración de la carrera ni encima de un resultado. */
+  var lastActivityAt = Date.now();
+  var ambIdx = 0;
+  document.addEventListener("pointerdown", function () { lastActivityAt = Date.now(); }, true);
+  function ambientTick() {
+    if (state.racing || starting) return null;
+    if (entryFlowBusy()) return null;
+    var rv = $("rotateVeil");
+    if (rv && !rv.hidden) return null;
+    if (Date.now() - lastActivityAt < 22000) return null;
+    var line = AMBIENTE_ROT[ambIdx % AMBIENTE_ROT.length];
+    ambIdx++;
+    lastActivityAt = Date.now();
+    say(line);
+    return line;
+  }
+  setInterval(function () { ambientTick(); }, 4000);
+
+  /* ════════════ COMPARTIR EL GANE (v23.7) ════════
+     Tras una carrera GANADA, el panel trae «Compartir mi
+     gane»: se genera una imagen de la casa con canvas (fondo
+     verde de la marca, el caballito, «Gané $X con el N» con
+     los valores REALES de esa carrera y «picaboricua.com») y
+     se comparte con Web Share API con archivo donde el
+     navegador lo soporte; si no, se abre WhatsApp (wa.me)
+     con el texto. El TEXTO lleva la sinceridad de la casa:
+     el dinero es FICTICIO y el juego es GRATIS. El evento de
+     GoatCounter es «compartir», con el mismo mecanismo
+     (try/catch) de los demás eventos. */
+  function shareText() {
+    if (!lastWin) return "";
+    return "Gané " + money(lastWin.prize) + " (ficticios) en la pica con el " + lastWin.num +
+           " 🐎 Juega gratis en picaboricua.com";
+  }
+  function shareWaUrl() { return "https://wa.me/?text=" + encodeURIComponent(shareText()); }
+  function drawShareCanvas() {
+    if (!lastWin) return null;
+    var cv = document.createElement("canvas");
+    cv.width = 1200; cv.height = 630;
+    var x = cv.getContext("2d");
+    var g = x.createLinearGradient(0, 0, 0, 630);
+    g.addColorStop(0, "#0e6034"); g.addColorStop(1, "#063d1e");
+    x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+    x.strokeStyle = "#ffd23f"; x.lineWidth = 8;
+    x.strokeRect(16, 16, 1168, 598);
+    if (sprReady) {
+      var hw = 340, hh = Math.round(hw * 561 / 833);
+      x.drawImage(sprImg, Math.round((1200 - hw) / 2), 58, hw, hh);
+    }
+    var line1 = "Gané " + money(lastWin.prize) + " con el " + lastWin.num;
+    x.textAlign = "center";
+    x.fillStyle = "#f7ead2";
+    x.font = "900 88px Georgia, 'Times New Roman', serif";
+    x.fillText(line1, 600, 428);
+    x.fillStyle = "#ffd23f";
+    x.font = "700 54px Georgia, 'Times New Roman', serif";
+    x.fillText("picaboricua.com", 600, 522);
+    return { canvas: cv, lines: [line1, "picaboricua.com"] };
+  }
+  function shareWin() {
+    if (!lastWin) return;
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'compartir', event: true }); } catch (e) { /* GoatCounter no cargó: el juego sigue */ }
+    var txt = shareText();
+    var fellBack = false;
+    function fallback() {
+      if (fellBack) return;
+      fellBack = true;
+      window.open(shareWaUrl(), "_blank");
+    }
+    try {
+      var drawn = drawShareCanvas();
+      if (drawn && navigator.canShare && drawn.canvas.toBlob) {
+        drawn.canvas.toBlob(function (blob) {
+          if (!blob) { fallback(); return; }
+          var file = new File([blob], "pica-boricua-gane.png", { type: "image/png" });
+          var data = { files: [file], text: txt };
+          if (navigator.canShare(data)) {
+            navigator.share(data).catch(function () { /* el jugador canceló o el share falló: no se insiste */ });
+          } else fallback();
+        }, "image/png");
+      } else fallback();
+    } catch (e) { fallback(); }
+  }
+
   /* ───────── lanzar la apuesta ───────── */
   function launchBet(betObj) {
     var amt = betObj.amount;
@@ -2377,10 +2609,14 @@ function judgeFinals(finals) {
     launchBet({ type: state.type, selection: state.selection.slice(), desc: state.selDesc, amount: amt, anchor: state.anchor });
   });
   $("btnAgain").addEventListener("click", function () {
+    // «Repetir jugada» (v23.7): re-compone la jugada anterior
+    // y la deja PUESTA en la mesa — NO la corre. El jugador la
+    // ve, la puede ajustar, y corre con «¡A CORRER!» cuando
+    // quiera. Si el saldo ya no la cubre, el botón ni se
+    // ofrece (refreshAgainBtn); esta guarda es el segundo
+    // candado.
     if (!lastBet || state.racing || starting) return;
-    if (betDirty) { say("Ya compusiste otra jugada — esa se queda en la mesa."); return; }
-    if (state.balance < lastBet.amount) return;
-    betDirty = false;
+    if (state.balance < lastBet.amount) { refreshAgainBtn(); return; }
     state.type = lastBet.type;
     document.querySelectorAll(".sign").forEach(function (x) {
       var on = x.dataset.type === state.type;
@@ -2391,8 +2627,12 @@ function judgeFinals(finals) {
     state.selDesc = lastBet.desc;
     state.anchor = lastBet.anchor || lastBet.selection[0];
     state.amount = lastBet.amount;
+    betDirty = false;
     refreshBoardSel(); syncChips(); updateJugada(false);
-    launchBet({ type: lastBet.type, selection: lastBet.selection.slice(), desc: lastBet.desc, amount: lastBet.amount, anchor: state.anchor });
+    closeSheet();
+    say("Ahí está la misma jugada, puesta en la mesa — dale ¡A CORRER! cuando quieras.");
+    snd("tac");
+    refreshAgainBtn();
   });
   $("btnSkip").addEventListener("click", function () { raceSkipAsked = true; });
   document.querySelectorAll(".sign").forEach(function (tab) {
@@ -2667,6 +2907,7 @@ function judgeFinals(finals) {
     tutIdx = -1;
     $("tutLayer").hidden = true;
     tutMarkSeen();   // terminar o saltar: ya se enseñó, no vuelve solo
+    greet();   // v23.7: tras el tutorial, el saludo del piquero en la escena
     paintRotate();   // flujo de entrada terminado: en vertical, el aviso cubre la escena
   }
   $("tutNext").addEventListener("click", function () {
@@ -2832,6 +3073,7 @@ function judgeFinals(finals) {
   function flowStart() {
     if (installApplies()) { showInstall(); return; }
     if (!tutSeen()) { tutStart(); return; }
+    greet();   // v23.7: el piquero saluda al llegar a la escena (pool de saludos)
     paintRotate();
   }
   $("btnInstallGo").addEventListener("click", function () {
@@ -2843,8 +3085,9 @@ function judgeFinals(finals) {
     // nada — el jugador ya estaba jugando.
     if (insManual) { insManual = false; return; }
     // al tutorial solo si no se ha visto; el veterano va
-    // directo al juego, sin tutorial impuesto.
-    setTimeout(function () { if (!tutSeen()) tutStart(); }, 150);
+    // directo al juego, sin tutorial impuesto — y el piquero
+    // lo saluda al llegar a la escena (v23.7).
+    setTimeout(function () { if (!tutSeen()) tutStart(); else greet(); }, 150);
   });
 
   /* ════════════ MÓDULO 6.6 · AVISO DE LANDSCAPE (v23.6) ════════
@@ -3013,6 +3256,24 @@ function judgeFinals(finals) {
                         return { visible: !$("rotateVeil").hidden,
                                  busy: entryFlowBusy() };
                       },
+                      // v23.7 · paquete «a jugar más»: repertorio de
+                      // frases y datos, plantillas, regla del poste,
+                      // compartir y ambiente — para las pruebas.
+                      frases: { saludos: FRASE_SALUDOS, datos: DATOS_CURIOSOS, ambiente: AMBIENTE_ROT,
+                                cuidado: FRASE_DEF_CUIDADO, arriesga: FRASE_DEF_ARRIESGA,
+                                pego: frasePego, otraVez: fraseOtraVez },
+                      reglaPoste: reglaPoste,
+                      greet: greet,
+                      refreshAgain: refreshAgainBtn,
+                      lastRaceState: function () { return lastRace; },
+                      shareInfo: function () {
+                        return lastWin ? { prize: lastWin.prize, num: lastWin.num,
+                                           texto: shareText(), wa: shareWaUrl() } : null;
+                      },
+                      shareWin: shareWin,
+                      drawShare: function () { return lastWin ? drawShareCanvas() : null; },
+                      ambiente: { tick: ambientTick,
+                                  forzarReposo: function () { lastActivityAt = 0; } },
                       countersState: function () { return counters; } };
 })();
 

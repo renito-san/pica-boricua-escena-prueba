@@ -198,8 +198,24 @@
 // escena no cambia. Las esquinas blancas del logo en las
 // dos tarjetas se recortan por CSS (el asset no se toca).
 // El motor, el juez, el sonido y la analítica no cambian.
+// La v23.7 (2027-01-02) fuerza el refresco tras el paquete
+// «A JUGAR MÁS» aprobado por René, montado sobre la v23.6
+// SIN tocar su flujo de entrada: «Repetir jugada» que
+// RE-COMPONE la jugada anterior y la deja puesta (ya no
+// la corre al tocarla, y se ofrece solo con jugada
+// anterior y saldo que la cubra); la caja de toque de las
+// fichas de monto al mínimo de 48×48 px CSS en el teléfono
+// landscape; «Compartir mi gane» tras ganar (imagen de
+// canvas de la casa, Web Share con archivo o WhatsApp, y
+// el evento GoatCounter «compartir»); los tres datos
+// curiosos verificados en el repertorio ambiental del
+// Piquero; la regla del poste enseñada en el resultado
+// con una línea del resultado real; y las ocho frases
+// nuevas del Piquero (seis verbatim, dos como plantilla
+// con el número real). El motor, el juez y el sonido no
+// cambian.
 
-const CACHE_NAME = "pica-escena-prototipo-v23-6";
+const CACHE_NAME = "pica-escena-prototipo-v23-7";
 const PROD = "https://picaboricua.com/";
 const LOCAL_ASSETS = [
   "./",
