@@ -170,9 +170,16 @@
 // iPhone se corrige con la evidencia de su grabación: la
 // opción SÍ puede estar en la hoja de Compartir de otra
 // app, escondida bajo «Ver más» — la nota manda buscarla
-// ahí primero y deja Safari como reserva. El esquema de
-// cachés no cambia: mismo nombre por versión, la nueva
-// precarga lo suyo como las anteriores.
+// ahí primero y deja Safari como reserva. Enmienda del
+// mismo día (decisión de René): el mensaje de instalación
+// enseña las DOS plataformas juntas, en dos secciones
+// rotuladas («En iPhone» / «En Android») — la del jugador
+// primero y marcada «TU TELÉFONO», la nota pegada a la
+// sección de iPhone — y es UNA sola versión del mensaje
+// en toda la app, la misma que abre la entrada permanente
+// de «¿Cómo se juega?». El esquema de cachés no cambia:
+// mismo nombre por versión, la nueva precarga lo suyo
+// como las anteriores.
 
 const CACHE_NAME = "pica-escena-prototipo-v23-5";
 const PROD = "https://picaboricua.com/";

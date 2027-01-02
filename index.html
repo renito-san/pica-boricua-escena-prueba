@@ -561,18 +561,26 @@
 
   /* ════════ mensaje de instalación (v23.3 · v23.4 · v23.5) ═══
      Entre la bienvenida y el tutorial: la misma tarjeta verde
-     del velo, con los pasos de «Añadir a pantalla de inicio»
-     de la plataforma del jugador (iPhone o Android). La v23.4
-     añade en iPhone la nota de Safari (fuera de Safari, iOS no
-     ofrece la opción en la hoja de Compartir). La v23.5 no
-     cambia la tarjeta: la hace reabrible desde «¿Cómo se
-     juega?» con la entrada «Lleva la caseta en tu teléfono»,
-     que hereda el estilo .btn-tut del botón del tutorial, y
-     CORRIGE la nota de iPhone con la evidencia de la
-     grabación de René: en el navegador dentro de la app la
+     del velo, que guía al jugador a guardar Pica Boricua en
+     su pantalla de inicio. La v23.5 lo hace reabrible desde
+     «¿Cómo se juega?» con la entrada «Lleva la caseta en tu
+     teléfono», que hereda el estilo .btn-tut del botón del
+     tutorial, y CORRIGE la nota de iPhone con la evidencia de
+     la grabación de René: en el navegador dentro de la app la
      opción SÍ está en la hoja de Compartir, escondida bajo
      «Ver más» — la nota manda buscarla ahí primero y deja
-     Safari como reserva. */
+     Safari como reserva.
+     Y por decisión de René del mismo día, el mensaje es UNO
+     SOLO en toda la app: enseña las DOS plataformas JUNTAS,
+     en dos secciones rotuladas («En iPhone» / «En Android»),
+     sin filtrar por detección — la sección del jugador va
+     primero y marcada «TU TELÉFONO» (el JS la reordena), y
+     la nota queda pegada a la sección de iPhone. Como las
+     dos secciones juntas no caben en un teléfono acostado,
+     la tarjeta es columna flex con altura máxima: cabecera
+     y botón «Seguir» quedan fijos y solo ruedan las
+     secciones (#insSections) — el botón nunca queda fuera
+     de alcance, como en el cuaderno de la misma v23.5. */
   #installVeil{
     position:fixed; inset:0; z-index:70; background:rgba(3,24,12,.9);
     display:flex; align-items:center; justify-content:center; padding:22px;
@@ -582,7 +590,24 @@
     background:linear-gradient(180deg,#0d5a30,#073a1f); border:2px solid rgba(255,210,63,.6);
     border-radius:22px; padding:28px 30px; max-width:430px; text-align:center;
     box-shadow:0 22px 50px rgba(0,0,0,.55);
+    display:flex; flex-direction:column;
+    max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
   }
+  #installVeil .card > *{ flex:none; }
+  /* OJO especificidad: esta regla lleva los dos IDs para
+     ganarle al «flex:none» de arriba — con un solo ID perdía
+     y el carril no encogía (el botón quedaba fuera de la
+     tarjeta; cazado por test-instalar). */
+  #installVeil .card > #insSections{ flex:1 1 auto; min-height:0; overflow-y:auto; }
+  .insSec{ text-align:left; margin:0 0 18px; }
+  .insSec:last-child{ margin-bottom:0; }
+  .insSec h2{ margin:0 0 8px; font-size:19px; color:#ffd23f; }
+  .insMine{
+    background:#ffd23f; color:#231303; font-size:11.5px; font-weight:900;
+    letter-spacing:.5px; border-radius:999px; padding:2px 9px;
+    margin-left:8px; vertical-align:2px; white-space:nowrap;
+  }
+  .insMine[hidden]{ display:none; }
   #installVeil img{ width:110px; height:110px; object-fit:contain; }
   #installVeil h1{ margin:10px 0 6px; font-size:27px; }
   #installVeil p{ margin:0 0 14px; font-size:16.5px; line-height:1.5; opacity:.94; }
@@ -590,14 +615,31 @@
     margin:0 0 20px; padding-left:24px; text-align:left;
     font-size:16px; line-height:1.5;
   }
+  #installVeil .insSec ol{ margin-bottom:8px; }
   #installVeil li{ margin:6px 0; }
   #installVeil li::marker{ color:#ffd23f; font-weight:900; }
   #installVeil .insNote{
     margin:-8px 0 16px; font-size:14.5px; line-height:1.45; opacity:.88;
   }
+  #installVeil .insSec .insNote{ margin:0; }
   #btnInstallGo{
     background:linear-gradient(180deg,#ffc93f,#f2a007); color:#231303; border:0; border-radius:999px;
     font-size:21px; font-weight:900; padding:14px 34px; cursor:pointer; box-shadow:0 6px 0 #9a6200;
+    margin-top:16px; align-self:center;
+  }
+  /* Pantalla baja (el teléfono ACOSTADO, la orientación del
+     juego): la cabecera se compacta para que el carril de
+     secciones conserve aire y «Seguir» quede siempre a la
+     vista — con la cabecera a tamaño completo, cabecera +
+     botón solos ya pasarían la altura máxima de la tarjeta. */
+  @media (max-height: 500px){
+    #installVeil .card{ padding:18px 24px; }
+    #installVeil img{ width:64px; height:64px; }
+    #installVeil h1{ font-size:22px; margin:6px 0 4px; }
+    #installVeil p{ font-size:14.5px; line-height:1.4; margin-bottom:10px; }
+    .insSec h2{ font-size:17px; }
+    #installVeil ol{ font-size:14.5px; }
+    #btnInstallGo{ font-size:18px; padding:11px 28px; margin-top:12px; }
   }
   #confetti{ position:fixed; inset:0; z-index:65; pointer-events:none; }
 </style>
@@ -742,29 +784,41 @@
   <!-- mensaje de instalación (v23.3 · v23.4 · v23.5): tras la
        bienvenida y antes del tutorial si toca — una sola vez ante
        todo jugador que no lo haya visto, nuevo o veterano, y solo
-       en teléfono: los pasos de la plataforma del jugador (JS
-       escoge); en iPhone, la nota de Safari bajo los pasos. La
-       v23.5 lo hace además REABRIBLE: la entrada «Lleva la caseta
-       en tu teléfono» de «¿Cómo se juega?» lo abre cuando el
-       jugador quiera (apertura manual: «Seguir» solo lo cierra). -->
+       en teléfono. UNA sola versión del mensaje en toda la app
+       (decisión de René, v23.5): las DOS plataformas juntas, en
+       dos secciones rotuladas; la del jugador va primero y
+       marcada «TU TELÉFONO» (el JS reordena y marca), y la nota
+       de «Ver más»/Safari queda pegada a la sección de iPhone.
+       La v23.5 lo hace además REABRIBLE: la entrada «Lleva la
+       caseta en tu teléfono» de «¿Cómo se juega?» abre ESTA
+       misma tarjeta cuando el jugador quiera (apertura manual:
+       «Seguir» solo la cierra). -->
   <div id="installVeil" hidden>
     <div class="card">
       <img id="insLogo" alt="Pica Boricua">
       <h1>¡Lleva la caseta en tu teléfono!</h1>
       <p>Guarda Pica Boricua en tu pantalla de inicio y entra como una app: a pantalla completa y con un solo toque, sin pasar por el navegador.</p>
-      <ol id="insStepsIos" hidden>
-        <li>Toca el botón de <strong>Compartir</strong> — el cuadrado con la flecha hacia arriba.</li>
-        <li>Toca <strong>«Añadir a pantalla de inicio»</strong>.</li>
-        <li>Toca <strong>«Añadir»</strong>, arriba a la derecha.</li>
-        <li>Abre el juego desde el <strong>icono nuevo</strong> de tu pantalla de inicio.</li>
-      </ol>
-      <p class="insNote" id="insNoteIos" hidden>¿No ves «Añadir a pantalla de inicio»? Baja por la lista de Compartir y toca <strong>«Ver más»</strong> — ahí suele estar escondida. ¿Ni así? Abre <strong>picaboricua.com</strong> en <strong>Safari</strong> y toca Compartir otra vez.</p>
-      <ol id="insStepsAndroid" hidden>
-        <li>Toca el menú <strong>⋮</strong> — los tres puntos de arriba a la derecha.</li>
-        <li>Toca <strong>«Añadir a pantalla de inicio»</strong> o <strong>«Instalar app»</strong>.</li>
-        <li>Confirma con <strong>«Añadir»</strong> o <strong>«Instalar»</strong>.</li>
-        <li>Abre el juego desde el <strong>icono nuevo</strong> de tu pantalla de inicio.</li>
-      </ol>
+      <div id="insSections">
+        <section class="insSec" id="insSecIos">
+          <h2>En iPhone<span class="insMine" id="insMineIos" hidden>TU TELÉFONO</span></h2>
+          <ol id="insStepsIos">
+            <li>Toca el botón de <strong>Compartir</strong> — el cuadrado con la flecha hacia arriba.</li>
+            <li>Toca <strong>«Añadir a pantalla de inicio»</strong>.</li>
+            <li>Toca <strong>«Añadir»</strong>, arriba a la derecha.</li>
+            <li>Abre el juego desde el <strong>icono nuevo</strong> de tu pantalla de inicio.</li>
+          </ol>
+          <p class="insNote" id="insNoteIos">¿No ves «Añadir a pantalla de inicio»? Baja por la lista de Compartir y toca <strong>«Ver más»</strong> — ahí suele estar escondida. ¿Ni así? Abre <strong>picaboricua.com</strong> en <strong>Safari</strong> y toca Compartir otra vez.</p>
+        </section>
+        <section class="insSec" id="insSecAndroid">
+          <h2>En Android<span class="insMine" id="insMineAndroid" hidden>TU TELÉFONO</span></h2>
+          <ol id="insStepsAndroid">
+            <li>Toca el menú <strong>⋮</strong> — los tres puntos de arriba a la derecha.</li>
+            <li>Toca <strong>«Añadir a pantalla de inicio»</strong> o <strong>«Instalar app»</strong>.</li>
+            <li>Confirma con <strong>«Añadir»</strong> o <strong>«Instalar»</strong>.</li>
+            <li>Abre el juego desde el <strong>icono nuevo</strong> de tu pantalla de inicio.</li>
+          </ol>
+        </section>
+      </div>
       <button id="btnInstallGo" type="button">Seguir</button>
     </div>
   </div>
@@ -2520,11 +2574,15 @@ function judgeFinals(finals) {
   /* ════════════ MÓDULO 6.5 · MENSAJE DE INSTALACIÓN (v23.3 · v23.4 · v23.5) ═══
      Tras la bienvenida, la tarjeta verde del velo guía al
      jugador a guardar Pica Boricua en su pantalla de inicio —
-     entra como una app, a pantalla completa — con los pasos
-     de SU plataforma: iPhone/iPad (Compartir → «Añadir a
-     pantalla de inicio» → «Añadir») o Android (menú ⋮ →
-     «Añadir a pantalla de inicio» o «Instalar app» →
-     confirmar). En iPhone, una nota bajo los pasos manda
+     entra como una app, a pantalla completa. Desde la
+     decisión de René del 2027-01-01 (v23.5) el mensaje enseña
+     las DOS plataformas juntas, en dos secciones rotuladas —
+     «En iPhone» (Compartir → «Añadir a pantalla de inicio» →
+     «Añadir») y «En Android» (menú ⋮ → «Añadir a pantalla de
+     inicio» o «Instalar app» → confirmar) — sin filtrar por
+     detección: la sección del jugador va primero y marcada
+     «TU TELÉFONO», y la otra queda visible debajo. En la
+     sección de iPhone, una nota bajo los pasos manda
      primero a buscar la opción al fondo de la lista de
      Compartir, bajo «Ver más» — en el navegador dentro de la
      app ahí estaba escondida (verificado por René en su
@@ -2556,10 +2614,12 @@ function judgeFinals(finals) {
      ningún camino manual). Desde la v23.5, «¿Cómo se juega?»
      trae la entrada permanente «Lleva la caseta en tu
      teléfono», que abre esta misma tarjeta CUANDO EL JUGADOR
-     QUIERA, con los pasos de su plataforma, sin mirar marca
-     ninguna. La entrada solo se pinta donde hay pasos que
-     enseñar: teléfono (iOS/Android) aún no instalado; en
-     standalone (ya instalado) o en escritorio no aparece. La
+     QUIERA — el mensaje único de dos secciones, con la suya
+     primero — sin mirar marca ninguna. La entrada solo se
+     pinta donde la guía aplica: teléfono (iOS/Android) aún
+     no instalado; en standalone (ya instalado) o en
+     escritorio no aparece (en escritorio no hay flujo de
+     «Añadir a pantalla de inicio» que enseñar). La
      aparición automática de una sola vez se mantiene tal
      cual; lo nuevo es que la guía ya no depende de ella.
      Apertura manual: «Seguir» SOLO cierra la tarjeta y
@@ -2593,9 +2653,23 @@ function judgeFinals(finals) {
   function showInstall(manual) {
     insManual = !!manual;
     var plat = installPlatform();
-    $("insStepsIos").hidden = plat !== "ios";
-    $("insNoteIos").hidden = plat !== "ios";
-    $("insStepsAndroid").hidden = plat !== "android";
+    /* Decisión de René (2027-01-01, dentro de la v23.5): el
+       mensaje NO se filtra por detección — enseña las DOS
+       plataformas juntas, cada una en su sección rotulada, y
+       hay UNA sola versión del mensaje en toda la app (la
+       automática y la que abre la entrada permanente son la
+       misma tarjeta). La detección solo decide el ORDEN y la
+       marca: la sección del jugador va primero y lleva la
+       píldora «TU TELÉFONO»; la otra queda visible debajo.
+       La nota de «Ver más»/Safari vive dentro de la sección
+       de iPhone y la acompaña siempre; Android no lleva
+       nota. Sin detección (escritorio) queda el orden de la
+       página — iPhone primero — sin marca. */
+    var box = $("insSections");
+    if (plat === "android") box.appendChild($("insSecIos"));
+    else box.appendChild($("insSecAndroid"));
+    $("insMineIos").hidden = plat !== "ios";
+    $("insMineAndroid").hidden = plat !== "android";
     // el medallón viaja diferido como el del velo: en local es
     // logo.webp y en el publicado, la URL de producción — se
     // copia la referencia del propio velo, sin cargar de más.
